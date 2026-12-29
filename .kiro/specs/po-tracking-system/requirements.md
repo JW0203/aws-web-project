@@ -2,31 +2,31 @@
 
 ## Introduction
 
-항공자재 구매 담당자가 QuickBooks Desktop에서 발행한 구매발주(PO)의 진행 상태, 공급업체 주문 확인서(OA), 예상 선적일, 부분 배송·입고, 잔량 및 Follow-up 일정을 한 곳에서 빠르게 추적하는 웹 애플리케이션을 개발한다.
+Develop a web application that allows an aerospace-materials procurement specialist to track, in one place, the status of purchase orders (POs) issued in QuickBooks Desktop, supplier order acknowledgements (OAs), estimated shipping dates, partial shipments and receipts, remaining quantities, and follow-up schedules.
 
-본 시스템은 QuickBooks를 대체하거나 공식 구매발주서·회계 문서를 생성하는 시스템이 아니다. 이미 발행된 PO를 추적하여 중복 입력, 불필요한 업무 및 납기 누락을 줄이는 것을 목표로 한다.
+This system is not intended to replace QuickBooks or create official purchase orders or accounting documents. Its purpose is to track already-issued POs and reduce duplicate entry, unnecessary work, and missed delivery dates.
 
-Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독립된 모듈로 추가한다. 현재 프로젝트는 Mac에서 Kiro IDE로 개발하고 외장하드의 기존 프로젝트 폴더와 GitHub Private Repository를 사용한다. AWS 기본 리전은 us-east-2이다.
+Phase 1 is the PO Tracking System. Phase 2 will add the Shelf Life Calculator as an independent module. The project is developed on macOS with Kiro IDE, using the existing project folder on an external drive and the GitHub private repository. The default AWS Region is us-east-2.
 
 ### Scope
 
 #### Phase 1 (MVP)
 
-- 수동 PO 등록·수정·조회 및 검색
-- 하나의 PO에 여러 Line Item 등록
-- OA 수령, Vendor ESD 및 고객 납기 관리
-- 부분 배송, 부분 입고, Backorder 및 잔량 추적
-- Follow-up 일정 및 지연 표시, 업무 대시보드
-- Excel 내보내기, 변경 이력, 인증 및 접근 제어
-- 로컬 개발·테스트 후 승인된 AWS 배포
+- Manual PO creation, editing, viewing, and search
+- Multiple Line Items under one PO
+- OA receipt, Vendor ESD, and customer due-date management
+- Partial shipments, partial receipts, Backorders, and remaining-quantity tracking
+- Follow-up schedules, delay indicators, and an operational dashboard
+- Excel export, change history, authentication, and access control
+- AWS deployment only after local development, testing, and explicit approval
 
 #### Out of Scope (Phase 1)
 
-- QuickBooks, Outlook, Microsoft Lists와의 실시간 연동 및 이메일 자동 발송
-- 공식 PO, SO, Invoice 및 회계 데이터 생성·수정
-- 자동 구매, 결제 및 공급업체 주문 실행
-- 실제 인증서, 선적서류 및 OA PDF 업로드 기능(초기에는 참조 번호 또는 메모만 관리)
-- Shelf Life Calculator 실제 구현(Phase 2)
+- Real-time integrations with QuickBooks, Outlook, or Microsoft Lists, and automatic email sending
+- Creation or modification of official POs, SOs, invoices, or accounting data
+- Automated purchasing, payment, or supplier-order execution
+- Uploading actual certificates, shipping documents, or OA PDFs (the initial release manages only reference numbers or notes)
+- Actual implementation of the Shelf Life Calculator (Phase 2)
 
 ### Decisions to Review Before Design Approval
 
@@ -47,31 +47,31 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 ## Glossary
 
-| 용어 | 정의 |
+| Term | Definition |
 |---|---|
-| Our PO# | 회사가 공급업체에 발행한 고유 PO 번호 |
-| Customer PO# | 해당 구매에 연결되는 고객 PO 번호 |
-| PO Header | PO 공통 정보(Our PO#, 공급업체, 발주일 등) |
-| PO Line Item | PO 내 개별 품목(라인 번호, P/N, QTY, UOM 등) |
-| OA | Order Acknowledgement, 공급업체 주문 확인 |
-| Vendor ESD | 공급업체가 안내한 예상 선적일 |
-| Vendor ETA | 공급업체 또는 운송사가 안내한 예상 입고일 |
-| Customer Due Date | 고객에게 요구되는 납품일. 공급업체 예상 선적일과 별개 |
-| Follow-up | 공급업체에 진행 상태를 확인하는 후속 업무 |
-| Shipped QTY | 공급업체가 실제 선적한 누적 수량 |
-| Received QTY | 회사가 실제 입고 확인한 누적 수량 |
-| Remaining to Ship | 유효 주문 수량 − 누적 선적 수량 |
-| Remaining to Receive | 유효 주문 수량 − 누적 입고 수량 |
-| Backorder | 아직 선적되지 않고 공급업체가 잔량으로 관리하는 주문 |
-| Active PO | 취소 또는 종료되지 않은 추적 대상 PO |
-| User | 인증된 업무 담당자 |
-| Admin | 사용자와 접근 권한을 관리하는 관리자 |
+| Our PO# | The unique PO number issued by the company to a supplier |
+| Customer PO# | The customer PO number associated with the purchase |
+| PO Header | Information shared by the PO, such as Our PO#, supplier, and issue date |
+| PO Line Item | An individual item within a PO, such as line number, P/N, QTY, and UOM |
+| OA | Order Acknowledgement; supplier confirmation of the order |
+| Vendor ESD | Estimated shipping date provided by the supplier |
+| Vendor ETA | Estimated arrival date provided by the supplier or carrier |
+| Customer Due Date | The date required for delivery to the customer; separate from the supplier's estimated shipping date |
+| Follow-up | A task to check order progress with the supplier |
+| Shipped QTY | Cumulative quantity actually shipped by the supplier |
+| Received QTY | Cumulative quantity actually received by the company |
+| Remaining to Ship | Effective ordered quantity minus cumulative shipped quantity |
+| Remaining to Receive | Effective ordered quantity minus cumulative received quantity |
+| Backorder | Outstanding quantity that the supplier has not yet shipped and is tracking as a balance |
+| Active PO | A PO that has not been cancelled or closed and remains subject to tracking |
+| User | An authenticated business user |
+| Admin | A user who manages users and access permissions |
 
 ## Requirements
 
-### Requirement 1: PO 데이터 구조 및 등록
+### Requirement 1: PO Data Structure and Registration
 
-**User Story:** 구매 담당자로서 최소한의 정보를 빠르게 등록하고, 필요하면 세부 품목을 추가하여 하나의 PO를 일관되게 관리하고 싶다.
+**User Story:** As a procurement specialist, I want to enter the minimum required information quickly and add detailed items when needed so that I can manage each PO consistently.
 
 #### Acceptance Criteria
 
@@ -95,9 +95,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 1.10 THE System SHALL allow a User to open an existing PO and add or modify its Line Items without duplicating the PO Header.
 
-### Requirement 2: 수정, 취소 및 변경 이력
+### Requirement 2: Editing, Cancellation, and Change History
 
-**User Story:** 구매 담당자로서 신속하게 정보를 수정하면서 변경과 취소의 근거를 남기고 싶다.
+**User Story:** As a procurement specialist, I want to update information quickly while retaining the reason and history for changes and cancellations.
 
 #### Acceptance Criteria
 
@@ -111,9 +111,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 2.5 THE System SHALL prevent stale browser data from silently overwriting a newer saved record. Conflicting updates SHALL prompt the User to refresh or review the latest record.
 
-### Requirement 3: PO 검색 및 목록
+### Requirement 3: PO Search and List
 
-**User Story:** 구매 담당자로서 필요한 PO와 후속 조치 대상을 몇 초 안에 확인하고 싶다.
+**User Story:** As a procurement specialist, I want to find the required POs and follow-up items within seconds.
 
 #### Acceptance Criteria
 
@@ -131,9 +131,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 3.7 THE System SHALL preserve search and filter selections during the current browser session and allow one-click reset.
 
-### Requirement 4: OA 관리
+### Requirement 4: OA Management
 
-**User Story:** 구매 담당자로서 OA 미수령 주문을 식별하고 공급업체 확인 상태를 기록하고 싶다.
+**User Story:** As a procurement specialist, I want to identify orders with missing OAs and record the supplier-confirmation status.
 
 #### Acceptance Criteria
 
@@ -149,9 +149,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 4.6 IF a vendor separately confirms individual lines, THE System SHALL allow optional line-level OA confirmation or notes without requiring every PO to have line-level OA data.
 
-### Requirement 5: Vendor ESD, ETA 및 고객 납기
+### Requirement 5: Vendor ESD, ETA, and Customer Due Dates
 
-**User Story:** 구매 담당자로서 공급업체 예상 선적일과 고객 납기일을 혼동하지 않고 관리하고 싶다.
+**User Story:** As a procurement specialist, I want to manage supplier estimated shipping dates and customer due dates separately so that they are not confused.
 
 #### Acceptance Criteria
 
@@ -167,9 +167,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 5.6 THE System SHALL calculate date comparisons using the configured business timezone (initial default America/Los_Angeles) and store audit timestamps consistently.
 
-### Requirement 6: 부분 선적, 부분 입고 및 잔량 관리
+### Requirement 6: Partial Shipments, Partial Receipts, and Remaining Quantities
 
-**User Story:** 구매 담당자로서 분할 선적과 입고가 발생할 때 실제 받은 수량과 아직 남은 수량을 정확하게 확인하고 싶다.
+**User Story:** As a procurement specialist, I want to see the actual and remaining quantities accurately when shipments and receipts occur in multiple parts.
 
 #### Acceptance Criteria
 
@@ -191,9 +191,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 6.9 THE System SHALL allow correction or cancellation of an individual shipment/receipt event with confirmation and audit history and recalculate the derived totals.
 
-### Requirement 7: 주문 상태 관리
+### Requirement 7: Order Status Management
 
-**User Story:** 구매 담당자로서 복잡한 실제 상황을 불필요한 상태 전환 제약 없이 추적하고 싶다.
+**User Story:** As a procurement specialist, I want to track real-world order situations without unnecessary restrictions on status changes.
 
 #### Acceptance Criteria
 
@@ -211,9 +211,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 7.7 THE System SHALL preserve status change history and reasons for manual overrides, reopening and cancellation.
 
-### Requirement 8: Follow-up 관리
+### Requirement 8: Follow-up Management
 
-**User Story:** 구매 담당자로서 오늘 확인할 주문과 기한이 지난 업무를 놓치지 않고, 다음 확인 일정을 지정하고 싶다.
+**User Story:** As a procurement specialist, I want to avoid missing orders that require attention today or are overdue and set the next follow-up date.
 
 #### Acceptance Criteria
 
@@ -229,9 +229,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 8.6 THE System SHALL NOT send emails to vendors or customers automatically during Phase 1. In-app indicators and queues are sufficient for the initial release.
 
-### Requirement 9: 납기 지연 및 위험 모니터링
+### Requirement 9: Delivery Delay and Risk Monitoring
 
-**User Story:** 구매 담당자로서 공급업체 납기 지연과 고객 납기 위험을 각각 판단하여 우선순위를 정하고 싶다.
+**User Story:** As a procurement specialist, I want to assess supplier delays and customer-delivery risks separately so that I can set priorities.
 
 #### Acceptance Criteria
 
@@ -249,9 +249,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 9.7 THE System SHALL present actionable delay indicators in the PO list and dashboard, with click-through filters.
 
-### Requirement 10: 대시보드 및 사용자 인터페이스
+### Requirement 10: Dashboard and User Interface
 
-**User Story:** 구매 담당자로서 시스템에 로그인했을 때 지금 해야 할 업무를 먼저 확인하고 빠르게 처리하고 싶다.
+**User Story:** As a procurement specialist, I want to see the tasks that require attention first when I log in and process them quickly.
 
 #### Acceptance Criteria
 
@@ -271,7 +271,7 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 ### Requirement 11: Excel Export
 
-**User Story:** 구매 담당자로서 현재 조회한 PO를 Excel로 내려받아 분석할 수 있기를 원한다.
+**User Story:** As a procurement specialist, I want to export the currently filtered POs to Excel for analysis.
 
 #### Acceptance Criteria
 
@@ -285,9 +285,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 11.5 THE System SHALL name the file PO_Export_YYYYMMDD_HHMMSS.xlsx and show a clear warning if no records are available. The initial performance target SHALL be exporting 10,000 PO Headers within 10 seconds under documented representative test conditions, or provide progress for larger exports.
 
-### Requirement 12: 인증, 권한 및 데이터 보안
+### Requirement 12: Authentication, Authorization, and Data Security
 
-**User Story:** 사용자는 업무 데이터가 승인된 사용자에게만 공개되며 안전하게 저장되기를 원한다.
+**User Story:** As a user, I want business data to be available only to authorized users and stored securely.
 
 #### Acceptance Criteria
 
@@ -307,9 +307,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 12.8 THE System SHALL use synthetic test data during initial development and deployment testing. Real company PO data SHALL NOT be uploaded to AWS or GitHub until permission, access controls and the applicable company data policy are confirmed.
 
-### Requirement 13: Phase 2 Shelf Life Calculator 확장 준비
+### Requirement 13: Phase 2 Shelf Life Calculator Extensibility
 
-**User Story:** 구매 담당자로서 향후 별도의 Shelf Life Calculator를 같은 웹사이트에서 사용하고 싶다.
+**User Story:** As a procurement specialist, I want to use a separate Shelf Life Calculator in the same website in the future.
 
 #### Acceptance Criteria
 
@@ -321,9 +321,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 13.4 Phase 2 SHALL be specified and approved separately. Its expected functions include DOM, DOE, Total Shelf Life, remaining percentage, configurable acceptance threshold (initial default 75%), threshold date, and invalid-date/inconsistent-input validation. The Phase 1 implementation SHALL NOT introduce unapproved Phase 2 functionality.
 
-### Requirement 14: AWS, GitHub 및 개발·배포 원칙
+### Requirement 14: AWS, GitHub, and Development/Deployment Principles
 
-**User Story:** 개발자는 비용과 권한을 통제하면서 안정적으로 개발하고, 모든 중요한 변경 이력을 GitHub에 남기고 싶다.
+**User Story:** As a developer, I want to develop reliably while controlling cost and permissions and retain all important change history in GitHub.
 
 #### Acceptance Criteria
 
@@ -345,9 +345,9 @@ Phase 1은 PO Tracking System이며, Phase 2에서 Shelf Life Calculator를 독�
 
 14.9 THE documentation SHALL include setup/run instructions, environment configuration, deployment/rollback instructions, architecture decisions, and known limitations.
 
-### Requirement 15: 검증 및 개발 완료 기준
+### Requirement 15: Validation and Definition of Done
 
-**User Story:** 구매 담당자로서 실제 업무에 적용하기 전에 정확성과 입력 편의성을 검증하고 싶다.
+**User Story:** As a procurement specialist, I want to verify accuracy and ease of data entry before applying the system to real work.
 
 #### Acceptance Criteria
 
