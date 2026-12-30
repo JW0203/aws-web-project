@@ -10,6 +10,10 @@
 .env.*
 !.env.example
 !.env.sample
+!.env.local.example
+frontend/.env.local
+frontend/.env.production
+backend/env.local.json
 .aws/
 .ssh/
 .npmrc.local
