@@ -23,3 +23,9 @@ api.interceptors.response.use(
 );
 
 export default api;
+
+// Prevent the older local server from silently ignoring line counts and status changes.
+export async function checkLineSupport() {
+  const { data } = await api.get('/health');
+  if (!data.numberedLines) throw new Error('Restart the backend to enable numbered lines before saving.');
+}

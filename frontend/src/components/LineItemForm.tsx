@@ -1,108 +1,77 @@
 import { useState } from 'react'
-import type { CreateLineInput } from '../types/po'
-import api from '../hooks/useAPI'
+import type { POLineItem } from '../types/po'
+import api, { checkLineSupport } from '../hooks/useAPI'
 
 interface Props {
   poId: string
+  line?: POLineItem
+  next: number
   onSaved: () => void
   onCancel: () => void
 }
 
-export default function LineItemForm({ poId, onSaved, onCancel }: Props) {
-  const [form, setForm] = useState<CreateLineInput>({
-    partNumber: '',
-    orderedQty: 1,
-    uom: 'EA',
-    partDescription: '',
-    vendorEsd: '',
-    vendorEta: '',
-    customerDueDate: '',
-    notes: '',
+export default function LineItemForm({ poId, line, next, onSaved, onCancel }: Props) {
+  const [notes, setNotes] = useState(line?.notes ?? '')
+  const [status, setStatus] = useState<string>(line?.lineStatus ?? 'OPEN')
+  const [aog, setAog] = useState(line?.aog ?? false)
+  const [dates, setDates] = useState({
+    vendorEsd: line?.vendorEsd ?? '',
+    vendorEta: line?.vendorEta ?? '',
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
-  function set(field: keyof CreateLineInput, value: string | number) {
-    setForm((f) => ({ ...f, [field]: value }))
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
+  async function save(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.partNumber.trim() || !form.uom.trim()) {
-      setError('Part Number and UOM are required.')
-      return
-    }
-    if (form.orderedQty <= 0) {
-      setError('Ordered QTY must be greater than 0.')
-      return
-    }
     setSaving(true)
-    setError('')
     try {
-      const payload: Record<string, unknown> = {}
-      for (const [k, v] of Object.entries(form)) {
-        if (v !== '' && v !== undefined) payload[k] = v
-      }
-      await api.post(`/pos/${poId}/lines`, payload)
+      await checkLineSupport()
+      const path = '/pos/' + encodeURIComponent(poId) + '/lines'
+      const body = { ...dates, notes, aog, lineStatus: status }
+      if (line) await api.patch(path + '/' + line.lineId, { ...body, version: line.version })
+      else await api.post(path, body)
       onSaved()
-    } catch (err: unknown) {
+    } catch (err) {
       setError((err as Error).message)
-    } finally {
       setSaving(false)
     }
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <div className="modal-title">Add Line Item</div>
-      {error && <div className="alert alert-error">{error}</div>}
-
-      <div className="form-row-inline">
-        <div className="form-row" style={{ flex: 2 }}>
-          <label>Part Number *</label>
-          <input value={form.partNumber} onChange={(e) => set('partNumber', e.target.value)} placeholder="MS21042-3" />
-        </div>
-        <div className="form-row">
-          <label>Ordered QTY *</label>
-          <input type="number" min={1} value={form.orderedQty}
-            onChange={(e) => set('orderedQty', parseFloat(e.target.value))} />
-        </div>
-        <div className="form-row">
-          <label>UOM *</label>
-          <input value={form.uom} onChange={(e) => set('uom', e.target.value)} placeholder="EA" style={{ width: '70px' }} />
-        </div>
-      </div>
-
+    <form onSubmit={save}>
+      <div className="modal-title">{line ? 'Edit' : 'Add'} Line #{line?.lineId ?? String(next).padStart(2, '0')}</div>
+      {error && <div role="alert" className="alert alert-error">{error}</div>}
       <div className="form-row">
-        <label>Description</label>
-        <input value={form.partDescription ?? ''} onChange={(e) => set('partDescription', e.target.value)} />
+        <label htmlFor="line-notes">Notes</label>
+        <textarea id="line-notes" autoFocus rows={4} maxLength={2000} value={notes}
+          placeholder="Add a follow-up note. Avoid confidential details."
+          onChange={e => setNotes(e.target.value)} />
       </div>
-
-      <div className="form-row-inline">
-        <div className="form-row">
-          <label>ESD</label>
-          <input type="date" value={form.vendorEsd ?? ''} onChange={(e) => set('vendorEsd', e.target.value)} />
-        </div>
-        <div className="form-row">
-          <label>ETA</label>
-          <input type="date" value={form.vendorEta ?? ''} onChange={(e) => set('vendorEta', e.target.value)} />
-        </div>
-        <div className="form-row">
-          <label>Customer Due Date</label>
-          <input type="date" value={form.customerDueDate ?? ''} onChange={(e) => set('customerDueDate', e.target.value)} />
-        </div>
-      </div>
-
       <div className="form-row">
-        <label>Notes</label>
-        <textarea rows={2} value={form.notes ?? ''} onChange={(e) => set('notes', e.target.value)} />
+        <label htmlFor="line-status">Status</label>
+        <select id="line-status" value={status} onChange={e => setStatus(e.target.value)}>
+          <option value="OPEN">Open</option>
+          <option value="PARTIALLY_SHIPPED">Partially shipped</option>
+          <option value="SHIPPED">Shipped</option>
+          <option value="PARTIALLY_RECEIVED">Partially received</option>
+          <option value="RECEIVED">Received</option>
+          <option value="CANCELLED">Cancelled</option>
+        </select>
       </div>
-
+      <label className="check-field"><input type="checkbox" checked={aog}
+        onChange={e => setAog(e.target.checked)} /> AOG (Aircraft on Ground)</label>
+      <div className="form-row-inline">
+        {(['vendorEsd', 'vendorEta'] as const).map((key, i) => (
+          <div key={key} className="form-row">
+            <label htmlFor={key}>{['ESD', 'ETA'][i]}</label>
+            <input id={key} type="date" value={dates[key]}
+              onChange={e => setDates({ ...dates, [key]: e.target.value })} />
+          </div>
+        ))}
+      </div>
       <div className="modal-actions">
-        <button type="button" onClick={onCancel}>Cancel</button>
-        <button type="submit" className="primary" disabled={saving}>
-          {saving ? 'Saving…' : 'Add Line'}
-        </button>
+        <button type="button" disabled={saving} onClick={onCancel}>Cancel</button>
+        <button className="primary" disabled={saving}>{saving ? 'Saving…' : line ? 'Save Changes' : 'Add Line'}</button>
       </div>
     </form>
   )

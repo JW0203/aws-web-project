@@ -27,14 +27,11 @@ export interface POLineItemRecord {
   sk: string;                 // "LINE#<lineId>"
   ourPoNumber: string;
   lineId: string;
-  partNumber: string;
-  orderedQty: number;
-  cancelledQty: number;
-  uom: string;
-  partDescription?: string;
   vendorEsd?: string;
   vendorEta?: string;
-  customerDueDate?: string;
+  aog?: boolean;
+  receivedAt?: string;
+  previousStatus?: string;
   firstConfirmedEsd?: string;
   notes?: string;
   lineStatus: string;
@@ -47,7 +44,6 @@ export interface ShipmentEventRecord {
   eventId: string;
   ourPoNumber: string;
   lineId: string;
-  shipQty: number;
   shipDate: string;
   trackingNumber?: string;
   referenceNumber?: string;
@@ -62,19 +58,10 @@ export interface ReceiptEventRecord {
   eventId: string;
   ourPoNumber: string;
   lineId: string;
-  recvQty: number;
   recvDate: string;
   referenceNumber?: string;
   notes?: string;
   cancelled: boolean;
   shipmentUnconfirmed: boolean;
   recordedAt: string;
-}
-
-export interface LineSummary {
-  shippedQty: number;
-  receivedQty: number;
-  effectiveOrderedQty: number;
-  remainingToShip: number;
-  remainingToReceive: number;
 }

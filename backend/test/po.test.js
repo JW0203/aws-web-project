@@ -4,9 +4,6 @@ process.env.DYNAMODB_ENDPOINT = 'http://127.0.0.1:8000';
 process.env.API_KEY = 'local-dev-key';
 const { ddb } = require('../dist/lib/dynamo');
 const { handler } = require('../dist/index');
-const { computeLineSummary } = require('../dist/lib/quantities');
-const { deriveOrderStatus, deriveLineStatus } = require('../dist/lib/status');
-
 function request(method, body) {
   return handler({
     requestContext: { http: { method } },
@@ -15,24 +12,6 @@ function request(method, body) {
     body: JSON.stringify(body),
   });
 }
-
-test('Ignore cancelled events and subtract cancelled units', () => {
-  const summary = computeLineSummary(10, 2, [{ shipQty: 5 }, { shipQty: 2, cancelled: true }],
-    [{ recvQty: 3 }, { recvQty: 1, cancelled: true }]);
-  assert.deepEqual(summary, { effectiveOrderedQty: 8, shippedQty: 5, receivedQty: 3,
-    remainingToShip: 3, remainingToReceive: 5 });
-  assert.equal(deriveLineStatus(summary), 'PARTIALLY_RECEIVED');
-});
-
-test('Overdelivery never results in negative remaining quantities', () => {
-  const summary = computeLineSummary(2, 0, [{ shipQty: 3 }], [{ recvQty: 3 }]);
-  assert.equal(summary.remainingToShip, 0);
-  assert.equal(summary.remainingToReceive, 0);
-});
-
-test('A header-only PO retains its status', () => {
-  assert.equal(deriveOrderStatus([], 'CLOSED'), 'CLOSED');
-});
 
 test('Reject incomplete registration before writing', async t => {
   const send = t.mock.method(ddb, 'send', () => assert.fail('Unexpected DB access'));

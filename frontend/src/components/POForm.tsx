@@ -1,7 +1,7 @@
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import type { CreatePOInput, POHeader, UpdatePOInput } from '../types/po'
-import api from '../hooks/useAPI'
+import api, { checkLineSupport } from '../hooks/useAPI'
 
 interface Props {
   initial?: POHeader
@@ -36,6 +36,7 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
         }
       : { ...EMPTY, poIssuedDate: dayjs().format('YYYY-MM-DD') }
   )
+  const [lineCount, setLineCount] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -52,11 +53,18 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
     setSaving(true)
     setError('')
     try {
+      if (!isEdit && Number(lineCount) > 0) await checkLineSupport()
       // Strip empty optional strings to undefined
       const payload: Record<string, unknown> = {}
       for (const [k, v] of Object.entries(form)) {
         if (v !== '' && v !== undefined) payload[k] = v
       }
+
+      if (isEdit) {
+        payload.notes = form.notes ?? ''
+        payload.vendorEta = form.vendorEta ?? ''
+      }
+      else if (lineCount) payload.lineCount = Number(lineCount)
 
       let res
       if (isEdit) {
@@ -77,6 +85,13 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
     <form onSubmit={handleSubmit}>
       <div className="modal-title">{isEdit ? 'Edit Purchase Order' : 'New Purchase Order'}</div>
 
+      {!isEdit && (
+        <div className="form-row">
+          <label htmlFor="line-count">Number of Lines (optional)</label>
+          <input id="line-count" type="number" min={0} max={99} step={1} value={lineCount}
+            placeholder="Leave blank to add lines later" onChange={e => setLineCount(e.target.value)} />
+        </div>
+      )}
       {error && <div className="alert alert-error">{error}</div>}
 
       <div className="form-row-inline">

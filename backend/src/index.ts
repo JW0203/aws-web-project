@@ -1,7 +1,6 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { listPOs, createPO, getPO, updatePO, deletePO } from './handlers/po';
 import { addLine, updateLine, cancelLine } from './handlers/lines';
-import { recordShipment, recordReceipt } from './handlers/events';
 
 const API_KEY = process.env.API_KEY;
 
@@ -37,7 +36,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
     return {
       statusCode: 200,
       headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
-      body: JSON.stringify({ status: 'ok', timestamp: new Date().toISOString() }),
+      body: JSON.stringify({ status: 'ok', numberedLines: true, timestamp: new Date().toISOString() }),
     };
   }
 
@@ -50,14 +49,6 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
   // Route dispatcher
   const params = event.pathParameters ?? {};
 
-  // POST /pos/:id/lines/:lineId/shipments
-  if (method === 'POST' && params.id && params.lineId && rawPath.endsWith('/shipments')) {
-    return recordShipment(event);
-  }
-  // POST /pos/:id/lines/:lineId/receipts
-  if (method === 'POST' && params.id && params.lineId && rawPath.endsWith('/receipts')) {
-    return recordReceipt(event);
-  }
   // PATCH /pos/:id/lines/:lineId
   if (method === 'PATCH' && params.id && params.lineId) {
     return updateLine(event);

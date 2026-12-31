@@ -1,7 +1,6 @@
-import { GetCommand, PutCommand, UpdateCommand, QueryCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, PutCommand, TransactWriteCommand, UpdateCommand, QueryCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { ddb, TABLE } from '../lib/dynamo';
-import { computeLineSummary } from '../lib/quantities';
-import { deriveLineStatus } from '../lib/status';
+import { blankLine, applyLegacyReceipts } from './lines';
 import { ok, created, notFound, conflict, badRequest, serverError } from '../lib/response';
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import type { POHeaderRecord, POLineItemRecord, ShipmentEventRecord, ReceiptEventRecord } from '../types';
@@ -12,6 +11,35 @@ export async function listPOs(event: APIGatewayProxyEventV2) {
     const qs = event.queryStringParameters ?? {};
     const statusFilter = qs['status'];
     const search = qs['search']?.toLowerCase();
+    // Dashboard: one paginated pass for headers and minimal per-line tracking data.
+    if (qs.tracking === '1') {
+      const headers: POHeaderRecord[] = [];
+      const rows: Record<string, any>[] = [];
+      const tracking = new Map<string, object[]>();
+      let cursor: import("@aws-sdk/lib-dynamodb").ScanCommandOutput["LastEvaluatedKey"];
+      do {
+        const page = await ddb.send(new ScanCommand({
+          TableName: TABLE, ConsistentRead: true, ExclusiveStartKey: cursor,
+          FilterExpression: 'sk = :h OR begins_with(sk, :l) OR begins_with(sk, :r)',
+          ExpressionAttributeValues: { ':h': 'HEADER', ':l': 'LINE#', ':r': 'RECV#' },
+        }));
+        rows.push(...(page.Items ?? []));
+        cursor = page.LastEvaluatedKey;
+      } while (cursor);
+      applyLegacyReceipts(rows);
+      for (const row of rows) {
+        if (row.sk === 'HEADER') {
+          if ((!statusFilter || row.orderStatus === statusFilter) &&
+              (!search || row.ourPoNumber.toLowerCase().includes(search))) headers.push(row as POHeaderRecord);
+        } else if (row.sk.startsWith('LINE#')) {
+          const { lineId, vendorEta, lineStatus, aog } = row;
+          const group = tracking.get(row.pk) ?? [];
+          group.push({ lineId, vendorEta, lineStatus, aog });
+          tracking.set(row.pk, group);
+        }
+      }
+      return ok({ items: headers.map(h => ({ ...h, tracking: tracking.get(h.pk) ?? [] })), count: headers.length });
+    }
     const pageToken = qs['pageToken'];
     const pageSize = Math.min(parseInt(qs['pageSize'] ?? '50', 10), 100);
 
@@ -30,15 +58,20 @@ export async function listPOs(event: APIGatewayProxyEventV2) {
       }));
       items = (result.Items ?? []) as POHeaderRecord[];
     } else {
-      // Scan for all PO headers
-      const result = await ddb.send(new ScanCommand({
-        TableName: TABLE,
-        FilterExpression: 'sk = :header',
-        ExpressionAttributeValues: { ':header': 'HEADER' },
-        Limit: pageSize,
-        ExclusiveStartKey: pageToken ? JSON.parse(Buffer.from(pageToken, 'base64').toString()) : undefined,
-      }));
-      items = (result.Items ?? []) as POHeaderRecord[];
+      // A scan limit counts line records too. Continue until the header page is full.
+      let cursor = pageToken ? JSON.parse(Buffer.from(pageToken, 'base64').toString()) : undefined;
+      items = [];
+      do {
+        const page = await ddb.send(new ScanCommand({
+          TableName: TABLE,
+          FilterExpression: 'sk = :header',
+          ExpressionAttributeValues: { ':header': 'HEADER' },
+          Limit: pageSize - items.length,
+          ExclusiveStartKey: cursor,
+        }));
+        items.push(...(page.Items ?? []) as POHeaderRecord[]);
+        cursor = page.LastEvaluatedKey;
+      } while (cursor && items.length < pageSize);
     }
 
     if (search) {
@@ -56,7 +89,10 @@ export async function listPOs(event: APIGatewayProxyEventV2) {
 export async function createPO(event: APIGatewayProxyEventV2) {
   try {
     const body = JSON.parse(event.body ?? '{}');
-    const { ourPoNumber } = body;
+    const { ourPoNumber, lineCount = 0 } = body;
+    if (!Number.isInteger(lineCount) || lineCount < 0 || lineCount > 99) {
+      return badRequest('Enter 0 to 99 initial lines');
+    }
     const poIssuedDate = body.poIssuedDate || new Date().toISOString().slice(0, 10);
 
     if (typeof ourPoNumber !== 'string' || !ourPoNumber.trim()) {
@@ -82,7 +118,7 @@ export async function createPO(event: APIGatewayProxyEventV2) {
       buyer: body.buyer,
       notes: body.notes,
       orderStatus: 'OPEN',
-      headerOnly: true,
+      headerOnly: lineCount === 0,
       createdAt: now,
       updatedAt: now,
       version: 1,
@@ -90,9 +126,20 @@ export async function createPO(event: APIGatewayProxyEventV2) {
       gsi1sk: poIssuedDate,
     };
 
-    await ddb.send(new PutCommand({ TableName: TABLE, Item: record }));
+    const put = { TableName: TABLE, Item: record, ConditionExpression: 'attribute_not_exists(pk)' };
+    if (lineCount) {
+      const lines = Array.from({ length: lineCount }, (_, i) => ({
+        Put: { ...put, Item: blankLine(record.ourPoNumber, i + 1) },
+      }));
+      await ddb.send(new TransactWriteCommand({ TransactItems: [{ Put: put }, ...lines] }));
+    } else {
+      await ddb.send(new PutCommand(put));
+    }
     return created(record);
   } catch (err) {
+    if (['ConditionalCheckFailedException', 'TransactionCanceledException'].includes((err as Error).name)) {
+      return conflict('PO or line already exists. Refresh and retry.');
+    }
     console.error('createPO error', err);
     return serverError();
   }
@@ -106,12 +153,13 @@ export async function getPO(event: APIGatewayProxyEventV2) {
 
     const pk = `PO#${id}`;
     const result = await ddb.send(new QueryCommand({
-      TableName: TABLE,
+      TableName: TABLE, ConsistentRead: true,
       KeyConditionExpression: 'pk = :pk',
       ExpressionAttributeValues: { ':pk': pk },
     }));
 
     const items = result.Items ?? [];
+    applyLegacyReceipts(items);
     const header = items.find((i) => i.sk === 'HEADER') as POHeaderRecord | undefined;
     if (!header) return notFound(`PO ${id} not found`);
 
@@ -119,15 +167,8 @@ export async function getPO(event: APIGatewayProxyEventV2) {
     const shipments = items.filter((i) => i.sk.startsWith('SHIP#')) as ShipmentEventRecord[];
     const receipts = items.filter((i) => i.sk.startsWith('RECV#')) as ReceiptEventRecord[];
 
-    // Attach derived quantities to each line
-    const linesWithSummary = lines.map((line) => {
-      const lineShipments = shipments.filter((s) => s.lineId === line.lineId);
-      const lineReceipts = receipts.filter((r) => r.lineId === line.lineId);
-      const summary = computeLineSummary(line.orderedQty, line.cancelledQty, lineShipments, lineReceipts);
-      return { ...line, ...summary, lineStatus: deriveLineStatus(summary) };
-    });
-
-    return ok({ header, lines: linesWithSummary, shipments, receipts });
+    lines.sort((a, b) => Number(a.lineId) - Number(b.lineId));
+    return ok({ header, lines, shipments, receipts });
   } catch (err) {
     console.error('getPO error', err);
     return serverError();

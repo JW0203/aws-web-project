@@ -1,5 +1,8 @@
 // Older local records may still contain customer PO numbers, supplier identities, and index attributes.
-const privateFields = new Set(['customerPoNumber', 'vendor', 'vendorId', 'vendorName', 'gsi2pk', 'gsi2sk']);
+const privateFields = new Set([
+  'partNumber', 'partDescription', 'uom', 'orderedQty', 'cancelledQty', 'shipQty', 'recvQty',
+  'shippedQty', 'receivedQty', 'effectiveOrderedQty', 'remainingToShip', 'remainingToReceive',
+  'customerDueDate', 'previousStatus', 'receiptManaged', 'customerPoNumber', 'vendor', 'vendorId', 'vendorName', 'gsi2pk', 'gsi2sk']);
 
 export function ok(body: unknown, statusCode = 200) {
   return {
