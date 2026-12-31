@@ -7,7 +7,7 @@ const privateFields = new Set([
 export function ok(body: unknown, statusCode = 200) {
   return {
     statusCode,
-    headers: cors(),
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body, (key, value) => privateFields.has(key) ? undefined : value),
   };
 }
@@ -17,7 +17,7 @@ export function created(body: unknown) {
 }
 
 export function noContent() {
-  return { statusCode: 204, headers: cors(), body: '' };
+  return { statusCode: 204, headers: { 'Content-Type': 'application/json' }, body: '' };
 }
 
 export function badRequest(message: string) {
@@ -43,16 +43,7 @@ export function serverError(message = 'Internal server error') {
 function error(statusCode: number, message: string) {
   return {
     statusCode,
-    headers: cors(),
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message }),
-  };
-}
-
-function cors() {
-  return {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type,x-api-key',
-    'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
   };
 }

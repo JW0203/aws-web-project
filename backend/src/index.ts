@@ -2,25 +2,13 @@ import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda
 import { listPOs, createPO, getPO, updatePO, deletePO } from './handlers/po';
 import { addLine, updateLine, cancelLine } from './handlers/lines';
 
-const API_KEY = process.env.API_KEY;
+const API_KEY = process.env.API_KEY?.trim();
 
 function unauthorized() {
   return {
     statusCode: 401,
-    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message: 'Unauthorized' }),
-  };
-}
-
-function corsOk() {
-  return {
-    statusCode: 200,
-    headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Headers': 'Content-Type,x-api-key',
-      'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
-    },
-    body: '',
   };
 }
 
@@ -29,22 +17,20 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
   const rawPath = event.rawPath;
 
   // Handle CORS preflight
-  if (method === 'OPTIONS') return corsOk();
+  if (method === 'OPTIONS') return { statusCode: 204, body: '' };
 
   // Health check — no auth required
   if (method === 'GET' && rawPath === '/health') {
     return {
       statusCode: 200,
-      headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status: 'ok', numberedLines: true, timestamp: new Date().toISOString() }),
     };
   }
 
-  // API key validation — skip only for local dev when no key is configured
-  if (API_KEY && API_KEY !== 'local-dev-key') {
-    const providedKey = event.headers?.['x-api-key'] ?? event.headers?.['X-Api-Key'];
-    if (providedKey !== API_KEY) return unauthorized();
-  }
+  // Deny all data requests unless a server-side key has been configured.
+  const providedKey = event.headers?.['x-api-key'] ?? event.headers?.['X-Api-Key'];
+  if (!API_KEY || API_KEY === 'local-dev-key' || providedKey !== API_KEY) return unauthorized();
 
   // Route dispatcher
   const params = event.pathParameters ?? {};
@@ -84,7 +70,7 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
 
   return {
     statusCode: 404,
-    headers: { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message: `No route for ${method} ${rawPath}` }),
   };
 };

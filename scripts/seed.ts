@@ -1,28 +1,20 @@
-/**
- * seed.ts — Insert synthetic test POs into DynamoDB (local or AWS)
- *
- * Usage:
- *   # Local DynamoDB
- *   DYNAMODB_ENDPOINT=http://localhost:8000 npx ts-node scripts/seed.ts
- *
- *   # AWS (kiro-dev profile)
- *   AWS_PROFILE=kiro-dev npx ts-node scripts/seed.ts
- */
-
+// Synthetic fixtures for DynamoDB Local only. Never use cloud credentials.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb';
 
 const ENDPOINT = process.env.DYNAMODB_ENDPOINT;
+if (ENDPOINT !== 'http://127.0.0.1:8000' && ENDPOINT !== 'http://localhost:8000') {
+  throw new Error('Explicit DynamoDB Local endpoint required. No records written.');
+}
 const TABLE = process.env.TABLE_NAME ?? 'POTracker';
-const REGION = process.env.AWS_REGION ?? 'us-east-2';
-
-const client = new DynamoDBClient(
-  ENDPOINT ? { endpoint: ENDPOINT, region: REGION } : { region: REGION }
-);
+const client = new DynamoDBClient({
+  endpoint: 'http://127.0.0.1:8000', region: 'us-east-2',
+  credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
+});
 const ddb = DynamoDBDocumentClient.from(client, { marshallOptions: { removeUndefinedValues: true } });
 
 async function put(item: Record<string, unknown>) {
-  await ddb.send(new PutCommand({ TableName: TABLE, Item: item }));
+  await ddb.send(new PutCommand({ TableName: TABLE, Item: item, ConditionExpression: 'attribute_not_exists(pk)' }));
 }
 
 const now = new Date().toISOString();
@@ -92,7 +84,7 @@ function recv(poNumber: string, lineId: string, eventId: string, fields: Record<
 }
 
 async function seed() {
-  console.log(`Seeding table: ${TABLE} ${ENDPOINT ? `(local: ${ENDPOINT})` : `(AWS: ${REGION})`}`);
+  console.log(`Seeding local table: ${TABLE}`);
 
   // PO-001: Single-line, fully received
   await put(header({ ourPoNumber: 'PO-2024-001', poIssuedDate: '2024-10-01',

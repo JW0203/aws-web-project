@@ -52,14 +52,14 @@ and simulated health checks.
 | Variable | Description | Default |
 |---|---|---|
 | `VITE_API_BASE_URL` | Backend API base URL | `http://localhost:3001` |
-| `VITE_API_KEY` | API key for `x-api-key` header | `local-dev-key` |
+
 
 ### Backend (Lambda environment variables)
 
 | Variable | Description |
 |---|---|
 | `TABLE_NAME` | DynamoDB table name (default: `POTracker`) |
-| `API_KEY` | Secret key clients must send in `x-api-key` header |
+| `API_KEY` | Server-only secret for trusted callers. Never put this in Vite. |
 | `DYNAMODB_ENDPOINT` | Override DynamoDB endpoint (local dev only) |
 | `AWS_REGION` | AWS region (default: `us-east-2`) |
 
@@ -77,15 +77,10 @@ This script provisions:
 - API Gateway HTTP API
 - IAM role with least-privilege DynamoDB permissions
 
-After deployment, `frontend/.env.production` is written automatically with the API URL and key. Then:
-
-```bash
-cd frontend
-npm run build
-npm run preview    # Test against deployed backend
-```
-
-To deploy the frontend publicly, use Cloudflare Pages, Render, or AWS Amplify.
+The deployment script provisions the backend only. Code updates preserve
+existing Lambda variables. Rotate any previously exposed key before using
+a cloud deployment. Missing keys disable PO access. Browser authentication
+is not configured yet. Do not publish the local UI as a cloud client.
 
 ---
 
@@ -129,7 +124,9 @@ due today and overdue lines using the browser's local calendar.
 
 ## API Reference
 
-The local API runs without authentication. Keep it on loopback.
+The local adapter accepts the project UI on loopback and injects a temporary
+server-side key. Local processes can still access the API. Use synthetic data only.
+The Lambda handler requires a configured key except for health checks and preflight.
 
 | Method | Path | Description |
 |---|---|---|

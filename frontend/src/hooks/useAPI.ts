@@ -1,13 +1,11 @@
 import axios from 'axios';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3001';
-const API_KEY = import.meta.env.VITE_API_KEY ?? 'local-dev-key';
 
 const api = axios.create({
   baseURL: BASE_URL,
   headers: {
     'Content-Type': 'application/json',
-    'x-api-key': API_KEY,
   },
   timeout: 15000,
 });

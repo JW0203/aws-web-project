@@ -4,7 +4,7 @@
  * No extra dependencies — pure Node.js built-ins.
  *
  * Usage:
- *   TABLE_NAME=POTracker API_KEY=local-dev-key \
+ *   TABLE_NAME=POTracker \
  *   DYNAMODB_ENDPOINT=http://localhost:8000 AWS_REGION=us-east-2 \
  *   AWS_ACCESS_KEY_ID=local AWS_SECRET_ACCESS_KEY=local \
  *   node backend/local-server.js
@@ -14,6 +14,9 @@ const http = require('http');
 if (!['http://localhost:8000', 'http://127.0.0.1:8000'].includes(process.env.DYNAMODB_ENDPOINT)) {
   throw new Error('Local server requires DynamoDB Local on port 8000.');
 }
+// The local adapter alone holds this per-process credential.
+const localKey = require('node:crypto').randomBytes(32).toString('hex');
+process.env.API_KEY = localKey;
 const { handler } = require('./dist/index');
 
 const PORT = Number(process.env.PO_LOCAL_PORT ?? 3001);
@@ -41,6 +44,17 @@ function parseQueryString(search) {
 }
 
 const server = http.createServer(async (req, res) => {
+  const origin = req.headers.origin;
+  const uiPort = PORT === 13001 ? 15173 : 5173;
+  const hosts = ['localhost', '127.0.0.1'];
+  if (!hosts.some(host => req.headers.host === host + ':' + PORT) ||
+      (origin !== undefined && !hosts.some(host => origin === 'http://' + host + ':' + uiPort))) {
+    res.writeHead(403);
+    res.end();
+    return;
+  }
+  if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Vary', 'Origin');
   let body = '';
   req.on('data', (chunk) => { body += chunk; });
   req.on('end', async () => {
@@ -58,7 +72,7 @@ const server = http.createServer(async (req, res) => {
       rawPath: url.pathname,
       rawQueryString: url.search.slice(1),
       queryStringParameters: parseQueryString(url.search),
-      headers: req.headers,
+      headers: { 'x-api-key': localKey },
       pathParameters: extractPathParameters(url.pathname),
       body: body || undefined,
       isBase64Encoded: false,
@@ -70,8 +84,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(result.statusCode || 200, {
         'Content-Type': 'application/json',
         'X-PO-Schema': 'po-number-only',
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': 'Content-Type,x-api-key',
+        'Access-Control-Allow-Headers': 'Content-Type',
         'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
         ...headers,
       });

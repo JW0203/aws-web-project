@@ -1,9 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 process.env.DYNAMODB_ENDPOINT = 'http://127.0.0.1:8000';
-process.env.API_KEY = 'local-dev-key';
+process.env.API_KEY = require('node:crypto').randomBytes(32).toString('hex');
 const { ddb } = require('../dist/lib/dynamo');
-const { handler } = require('../dist/index');
+const { handler: dispatch } = require('../dist/index');
+const handler = event => dispatch({ ...event, headers: { 'x-api-key': process.env.API_KEY } });
 const { blankLine, orderStatus } = require('../dist/handlers/lines');
 
 const id = 'SYN-01';

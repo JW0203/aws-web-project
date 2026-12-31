@@ -72,7 +72,6 @@ def environment():
     env.update(AWS_ACCESS_KEY_ID='local', AWS_SECRET_ACCESS_KEY='local',
                AWS_REGION='us-east-2', AWS_EC2_METADATA_DISABLED='true',
                DYNAMODB_ENDPOINT=url(8000), TABLE_NAME='POTracker',
-               API_KEY='local-dev-key', VITE_API_KEY='local-dev-key',
                VITE_API_BASE_URL=url(API), PO_LOCAL_PORT=str(API))
     return env
 

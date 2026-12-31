@@ -104,8 +104,6 @@ echo "IAM policies attached."
 
 # 5. Create/Update Lambda function
 echo "--- Lambda function ---"
-# Generate a simple API key
-API_KEY=$(openssl rand -hex 16)
 
 if aws lambda get-function --function-name "$LAMBDA_NAME" --region "$REGION" --profile "$PROFILE" &>/dev/null; then
   echo "Updating Lambda code…"
@@ -113,18 +111,15 @@ if aws lambda get-function --function-name "$LAMBDA_NAME" --region "$REGION" --p
     --function-name "$LAMBDA_NAME" \
     --zip-file fileb://"$LAMBDA_ZIP" \
     --region "$REGION" --profile "$PROFILE" --no-cli-pager
-  sleep 3
-  aws lambda update-function-configuration \
-    --function-name "$LAMBDA_NAME" \
-    --environment "Variables={TABLE_NAME=$TABLE_NAME,AWS_NODEJS_CONNECTION_REUSE_ENABLED=1}" \
-    --region "$REGION" --profile "$PROFILE" --no-cli-pager
-  echo "Lambda updated."
-  # Retrieve existing API key from env if already set
-  EXISTING_KEY=$(aws lambda get-function-configuration --function-name "$LAMBDA_NAME" --region "$REGION" --profile "$PROFILE" --query 'Environment.Variables.API_KEY' --output text 2>/dev/null || echo "")
-  if [ -n "$EXISTING_KEY" ] && [ "$EXISTING_KEY" != "None" ]; then
-    API_KEY="$EXISTING_KEY"
-  fi
+  # Code-only updates preserve every existing Lambda environment variable.
+  aws lambda wait function-updated --function-name "$LAMBDA_NAME" --region "$REGION" --profile "$PROFILE"
+  echo "Lambda code updated. Environment unchanged."
 else
+  # Never put the secret into command arguments, logs, or browser files.
+  ENV_FILE=$(mktemp)
+  trap 'rm -f "$ENV_FILE"' EXIT
+  node -e 'const key = require("node:crypto").randomBytes(32).toString("hex");
+    console.log(JSON.stringify({Variables: {TABLE_NAME: process.argv[1], API_KEY: key}}))' "$TABLE_NAME" > "$ENV_FILE"
   echo "Waiting 10s for IAM role propagation…"
   sleep 10
   # Detect current Node.js LTS runtime available in Lambda
@@ -137,9 +132,11 @@ else
     --zip-file fileb://"$LAMBDA_ZIP" \
     --timeout 30 \
     --memory-size 256 \
-    --environment "Variables={TABLE_NAME=$TABLE_NAME,API_KEY=$API_KEY,AWS_NODEJS_CONNECTION_REUSE_ENABLED=1}" \
+    --environment "file://$ENV_FILE" \
     --region "$REGION" --profile "$PROFILE" --no-cli-pager \
     --query 'FunctionArn' --output text)
+  rm -f "$ENV_FILE"
+  trap - EXIT
   echo "Lambda created: $LAMBDA_ARN"
 fi
 
@@ -157,7 +154,6 @@ else
   API_ID=$(aws apigatewayv2 create-api \
     --name "$API_NAME" \
     --protocol-type HTTP \
-    --cors-configuration AllowOrigins='["*"]',AllowMethods='["GET","POST","PATCH","DELETE","OPTIONS"]',AllowHeaders='["Content-Type","x-api-key"]' \
     --region "$REGION" --profile "$PROFILE" \
     --query 'ApiId' --output text)
   echo "API created: $API_ID"
@@ -214,18 +210,7 @@ if [ -z "$STAGE_ID" ] || [ "$STAGE_ID" = "None" ]; then
   echo "Stage created."
 fi
 
-# 7. Write frontend .env.production (never committed)
-cat > frontend/.env.production <<ENVEOF
-VITE_API_BASE_URL=$API_URL
-VITE_API_KEY=$API_KEY
-ENVEOF
-
-echo ""
-echo "=== Deployment Complete ==="
-echo "API URL:   $API_URL"
-echo "API Key:   $API_KEY"
-echo "Table:     $TABLE_NAME ($REGION)"
-echo ""
-echo "Frontend .env.production has been written."
-echo "Run: cd frontend && npm run build && npm run preview"
+echo "=== Backend deployment complete ==="
+echo "API URL: $API_URL"
 echo "Health check: curl -s $API_URL/health"
+echo "Browser authentication is not configured. Keep the frontend local."
