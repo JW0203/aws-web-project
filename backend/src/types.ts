@@ -5,7 +5,6 @@ export interface POHeaderRecord {
   sk: string;                 // "HEADER"
   ourPoNumber: string;
   poIssuedDate?: string;
-  customerPoNumber?: string;
   oaStatus: string;
   oaReceiptDate?: string;
   oaExpectedDate?: string;

@@ -60,8 +60,7 @@ export default function DetailPage() {
           <button onClick={() => setModal({ type: 'edit-po' })}>Edit</button>
         </h3>
         <div className="field-grid">
-          <Field label="Our PO#" value={header.ourPoNumber} />
-          <Field label="Customer PO#" value={header.customerPoNumber} />
+          <Field label="PO#" value={header.ourPoNumber} />
           <Field label="PO Date" value={header.poIssuedDate} />
           <Field label="Buyer" value={header.buyer} />
           <Field label="Order Status" value={<StatusBadge status={header.orderStatus} />} />

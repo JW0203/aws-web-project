@@ -29,7 +29,7 @@ const now = new Date().toISOString();
 
 type HeaderRecord = {
   pk: string; sk: string; ourPoNumber: string; poIssuedDate: string;
-  customerPoNumber?: string; oaStatus: string; oaReceiptDate?: string; oaExpectedDate?: string;
+  oaStatus: string; oaReceiptDate?: string; oaExpectedDate?: string;
   vendorEsd?: string; vendorEta?: string; nextFollowUpDate?: string; buyer?: string;
   notes?: string; orderStatus: string; headerOnly: boolean;
   createdAt: string; updatedAt: string; version: number;
@@ -97,7 +97,7 @@ async function seed() {
 
   // PO-001: Single-line, fully received
   await put(header({ ourPoNumber: 'PO-2024-001', poIssuedDate: '2024-10-01',
-    customerPoNumber: 'CPO-5001', oaStatus: 'RECEIVED', oaReceiptDate: '2024-10-05',
+    oaStatus: 'RECEIVED', oaReceiptDate: '2024-10-05',
     vendorEsd: '2024-11-01', orderStatus: 'RECEIVED',
     gsi1pk: 'RECEIVED', gsi1sk: '2024-10-01', headerOnly: false,
     notes: 'Fully received. Closed.' }));
@@ -107,7 +107,7 @@ async function seed() {
 
   // PO-002: Multi-line, partially received
   await put(header({ ourPoNumber: 'PO-2024-002', poIssuedDate: '2024-10-15',
-    customerPoNumber: 'CPO-5002', oaStatus: 'RECEIVED', oaReceiptDate: '2024-10-18',
+    oaStatus: 'RECEIVED', oaReceiptDate: '2024-10-18',
     vendorEsd: '2024-12-01', nextFollowUpDate: '2024-12-05',
     orderStatus: 'PARTIALLY_RECEIVED', gsi1pk: 'PARTIALLY_RECEIVED', gsi1sk: '2024-10-15',
     headerOnly: false }));

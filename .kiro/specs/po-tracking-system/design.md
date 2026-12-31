@@ -51,14 +51,14 @@ These are the only features built in the first release.
 |---|---|
 | 1 | Create, view, edit, delete purchase orders (PO Header) |
 | 2 | Add and edit multiple line items per PO (Part Number, Description, QTY, UOM) |
-| 3 | Track Our PO#, Customer PO# |
+| 3 | Track PO# |
 | 4 | OA status (Pending / Received / Not Required) + receipt date |
 | 5 | Vendor ESD and ETA per line or header |
 | 6 | Record partial shipments and receipts per line |
 | 7 | Auto-calculate Shipped QTY, Received QTY, Remaining to Ship, Remaining to Receive |
 | 8 | Order status (Open / Partially Shipped / Shipped / Partially Received / Received / Closed / Cancelled) |
 | 9 | Follow-up date and overdue indicator |
-| 10 | PO list with search (Our PO#, Part Number), sort, and filter by status |
+| 10 | PO list with search (PO#, Part Number), sort, and filter by status |
 | 11 | Notes field on PO header and line items |
 | 12 | Persistent storage in DynamoDB |
 | 13 | Spreadsheet-style list UI, clean and practical |
@@ -103,7 +103,6 @@ A `Query` on `PK = "PO#2024-00123"` retrieves the header, all lines, and all shi
 ```
 ourPoNumber      String   required; unique; trimmed
 poIssuedDate     String   required; ISO-8601 date
-customerPoNumber String   optional
 oaStatus         String   PENDING | RECEIVED | NOT_REQUIRED
 oaReceiptDate    String   optional
 oaExpectedDate   String   optional

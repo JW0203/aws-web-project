@@ -48,7 +48,7 @@ export default function ListPage() {
       <div className="toolbar">
         <input
           type="text"
-          placeholder="Search PO# or customer PO#…"
+          placeholder="Search PO#…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void load()}
@@ -72,8 +72,7 @@ export default function ListPage() {
         <table className="po-table">
           <thead>
             <tr>
-              <th>Our PO#</th>
-              <th>Customer PO#</th>
+              <th>PO#</th>
               <th>PO Date</th>
               <th>OA Status</th>
               <th>ESD</th>
@@ -85,13 +84,12 @@ export default function ListPage() {
           <tbody>
             {pos.length === 0 ? (
               <tr>
-                <td colSpan={8} className="empty">No purchase orders found.</td>
+                <td colSpan={7} className="empty">No purchase orders found.</td>
               </tr>
             ) : (
               pos.map((po) => (
                 <tr key={po.ourPoNumber} className="clickable" onClick={() => navigate(`/po/${po.ourPoNumber}`)}>
                   <td><strong>{po.ourPoNumber}</strong></td>
-                  <td>{po.customerPoNumber ?? '—'}</td>
                   <td>{po.poIssuedDate}</td>
                   <td><StatusBadge status={po.oaStatus} isOA /></td>
                   <td>{po.vendorEsd ?? '—'}</td>

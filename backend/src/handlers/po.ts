@@ -41,13 +41,8 @@ export async function listPOs(event: APIGatewayProxyEventV2) {
       items = (result.Items ?? []) as POHeaderRecord[];
     }
 
-    // Client-side search filter (ourPoNumber, customerPoNumber)
     if (search) {
-      items = items.filter(
-        (i) =>
-          i.ourPoNumber.toLowerCase().includes(search) ||
-          (i.customerPoNumber ?? '').toLowerCase().includes(search)
-      );
+      items = items.filter(i => i.ourPoNumber.toLowerCase().includes(search));
     }
 
     return ok({ items, count: items.length });
@@ -78,7 +73,6 @@ export async function createPO(event: APIGatewayProxyEventV2) {
       sk: 'HEADER',
       ourPoNumber: ourPoNumber.trim(),
       poIssuedDate,
-      customerPoNumber: body.customerPoNumber,
       oaStatus: 'PENDING',
       oaReceiptDate: undefined,
       oaExpectedDate: body.oaExpectedDate,
@@ -155,7 +149,7 @@ export async function updatePO(event: APIGatewayProxyEventV2) {
 
     // Build update expression dynamically from provided fields
     const allowed = [
-      'poIssuedDate', 'customerPoNumber', 'oaStatus', 'oaReceiptDate',
+      'poIssuedDate', 'oaStatus', 'oaReceiptDate',
       'oaExpectedDate', 'vendorEsd', 'vendorEta', 'nextFollowUpDate',
       'buyer', 'notes', 'orderStatus',
     ];

@@ -12,7 +12,6 @@ interface Props {
 const EMPTY: CreatePOInput = {
   ourPoNumber: '',
   poIssuedDate: '',
-  customerPoNumber: '',
   oaExpectedDate: '',
   vendorEsd: '',
   vendorEta: '',
@@ -28,7 +27,6 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
       ? {
           ourPoNumber: initial.ourPoNumber,
           poIssuedDate: initial.poIssuedDate,
-          customerPoNumber: initial.customerPoNumber ?? '',
           oaExpectedDate: initial.oaExpectedDate ?? '',
           vendorEsd: initial.vendorEsd ?? '',
           vendorEta: initial.vendorEta ?? '',
@@ -48,7 +46,7 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!form.ourPoNumber.trim()) {
-      setError('Our PO# is required.')
+      setError('PO# is required.')
       return
     }
     setSaving(true)
@@ -83,28 +81,21 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
 
       <div className="form-row-inline">
         <div className="form-row">
-          <label>Our PO# *</label>
+          <label>PO# *</label>
           <input value={form.ourPoNumber} onChange={(e) => set('ourPoNumber', e.target.value)}
             disabled={isEdit} placeholder="2024-00123" />
         </div>
         <div className="form-row">
-          <label>Customer PO#</label>
-          <input value={form.customerPoNumber ?? ''} onChange={(e) => set('customerPoNumber', e.target.value)} placeholder="CPO-9981" />
+          <label>PO Date</label>
+          <input type="date" value={form.poIssuedDate ?? ''} onChange={(e) => set('poIssuedDate', e.target.value)} />
         </div>
       </div>
 
       <div className="form-row-inline">
-        <div className="form-row">
-          <label>PO Date</label>
-          <input type="date" value={form.poIssuedDate ?? ''} onChange={(e) => set('poIssuedDate', e.target.value)} />
-        </div>
         <div className="form-row">
           <label>Buyer</label>
           <input value={form.buyer ?? ''} onChange={(e) => set('buyer', e.target.value)} />
         </div>
-      </div>
-
-      <div className="form-row-inline">
         <div className="form-row">
           <label>OA Expected Date</label>
           <input type="date" value={form.oaExpectedDate ?? ''} onChange={(e) => set('oaExpectedDate', e.target.value)} />

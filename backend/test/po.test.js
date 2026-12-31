@@ -103,3 +103,23 @@ test('Search PO numbers only and redact old list records', async t => {
     assert.doesNotMatch(response.body, /PRIVATE/);
   }
 });
+
+test('Never store, expose or search legacy customer PO numbers', async t => {
+  const input = { ...po, customerPoNumber: 'HIDDEN-REF' };
+  const header = { ...input, sk: 'HEADER' };
+  const send = t.mock.method(ddb, 'send', async () => ({ Items: [header], Attributes: header }));
+  for (const method of ['POST', 'PATCH', 'GET']) {
+    const response = await request(method, { ...input, version: 1 });
+    assert.equal(response.statusCode, method === 'POST' ? 201 : 200);
+    assert.doesNotMatch(response.body, /customerPoNumber|HIDDEN-REF/);
+  }
+  for (const call of send.mock.calls) {
+    assert.doesNotMatch(JSON.stringify(call.arguments[0].input), /customerPoNumber|HIDDEN-REF/);
+  }
+  for (const [search, count] of [['hidden-ref', 0], ['syn-1', 1]]) {
+    const result = await handler({ requestContext: { http: { method: 'GET' } },
+      rawPath: '/pos', queryStringParameters: { search } });
+    assert.equal(JSON.parse(result.body).count, count);
+    assert.doesNotMatch(result.body, /customerPoNumber|HIDDEN-REF/);
+  }
+});

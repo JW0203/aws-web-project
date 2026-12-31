@@ -49,9 +49,8 @@ Phase 1 is the PO Tracking System. Phase 2 will add the Shelf Life Calculator as
 
 | Term | Definition |
 |---|---|
-| Our PO# | The unique PO number issued by the company to a supplier |
-| Customer PO# | The customer PO number associated with the purchase |
-| PO Header | Information shared by the PO, such as Our PO#, supplier, and issue date |
+| PO# | The unique PO number issued by the company to a supplier |
+| PO Header | Information shared by the PO, such as PO#, supplier, and issue date |
 | PO Line Item | An individual item within a PO, such as line number, P/N, QTY, and UOM |
 | OA | Order Acknowledgement; supplier confirmation of the order |
 | Vendor ESD | Estimated shipping date provided by the supplier |
@@ -77,15 +76,15 @@ Phase 1 is the PO Tracking System. Phase 2 will add the Shelf Life Calculator as
 
 1.1 THE System SHALL store PO Headers and PO Line Items separately in a one-to-many relationship.
 
-1.2 THE System SHALL provide a quick creation form requiring only Our PO#. The issue date defaults to today. Do not collect supplier names or identifiers. A User MAY add Line Items during creation or later. A PO without Line Items SHALL be explicitly marked as header-only; quantitative status and remaining quantities SHALL NOT be inferred.
+1.2 THE System SHALL provide a quick creation form requiring only PO#. The issue date defaults to today. Do not collect supplier names or identifiers. A User MAY add Line Items during creation or later. A PO without Line Items SHALL be explicitly marked as header-only; quantitative status and remaining quantities SHALL NOT be inferred.
 
-1.3 THE System SHALL support optional PO Header fields: Customer PO#, OA Expected Date, Vendor ESD, Vendor ETA, Customer Due Date, Next Follow-up Date, Buyer/Owner, and Notes.
+1.3 THE System SHALL support optional PO Header fields: OA Expected Date, Vendor ESD, Vendor ETA, Customer Due Date, Next Follow-up Date, Buyer/Owner, and Notes.
 
-1.4 THE System SHALL allow multiple Customer PO references on a PO and an optional Customer PO# and Customer Line# on each PO Line Item, since a vendor PO may cover multiple customer orders.
+1.4 THE System SHALL NOT collect, display, search, or export customer purchase order numbers.
 
-1.5 FOR EACH PO Line Item, THE System SHALL require a unique line identifier within the PO, Part Number, Ordered QTY, and UOM. Part Description, Manufacturer, Specification, Unit Price, Currency, Customer PO#, Customer Line#, Vendor ESD, Vendor ETA, Customer Due Date, and Notes SHALL be optional. Line-specific dates SHALL take precedence over header-level default dates.
+1.5 FOR EACH PO Line Item, THE System SHALL require a unique line identifier within the PO, Part Number, Ordered QTY, and UOM. Part Description, Manufacturer, Specification, Unit Price, Currency, Customer Line#, Vendor ESD, Vendor ETA, Customer Due Date, and Notes SHALL be optional. Line-specific dates SHALL take precedence over header-level default dates.
 
-1.6 WHEN a User submits a new PO, THE System SHALL trim surrounding whitespace from Our PO# and prevent duplicates using a database-level uniqueness constraint. Repeated submission SHALL NOT create a second PO. Multiple lines under the same PO SHALL remain valid.
+1.6 WHEN a User submits a new PO, THE System SHALL trim surrounding whitespace from PO# and prevent duplicates using a database-level uniqueness constraint. Repeated submission SHALL NOT create a second PO. Multiple lines under the same PO SHALL remain valid.
 
 1.7 THE System SHALL preserve PO numbers, Part Numbers, and reference numbers as text, including leading zeros and punctuation.
 
@@ -117,13 +116,13 @@ Phase 1 is the PO Tracking System. Phase 2 will add the Shelf Life Calculator as
 
 #### Acceptance Criteria
 
-3.1 THE System SHALL provide case-insensitive keyword search across Our PO#, Customer PO#, Part Number, and Tracking#.
+3.1 THE System SHALL provide case-insensitive keyword search across PO#, Part Number, and Tracking#.
 
 3.2 THE System SHALL support filters by order status, OA status, Follow-up state, date ranges, and delay/risk state, plus sorting by PO number, dates and last updated time.
 
 3.3 THE System SHALL display one row per PO in a default summary list and allow expansion or navigation to its individual Line Items. A separate line-level view or filter SHALL be available.
 
-3.4 THE default PO list SHALL show Our PO#, Customer PO#, PO Date, OA Status, Vendor ESD, Next Follow-up, Status, Remaining Quantity indicator, and Notes/last updated information. For POs with multiple different line dates, the list SHALL indicate the earliest outstanding relevant date or display Multiple, without implying that all items share a date.
+3.4 THE default PO list SHALL show PO#, PO Date, OA Status, Vendor ESD, Next Follow-up, Status, Remaining Quantity indicator, and Notes/last updated information. For POs with multiple different line dates, the list SHALL indicate the earliest outstanding relevant date or display Multiple, without implying that all items share a date.
 
 3.5 THE System SHALL support rapid editing of OA status, Vendor ESD, Next Follow-up and Notes, subject to validation and audit history.
 
@@ -277,9 +276,9 @@ Phase 1 is the PO Tracking System. Phase 2 will add the Shelf Life Calculator as
 
 11.1 THE System SHALL export currently filtered data to an .xlsx file with one sheet for PO Headers and one for Line Items, when present. The export SHALL include only records that the authenticated User is authorized to access.
 
-11.2 THE Header sheet SHALL include Our PO#, Customer PO#, PO Date, OA Status, OA Receipt Date, Vendor ESD, Vendor ETA, Customer Due Date, Next Follow-up, Order Status, Buyer/Owner, Notes, and Last Updated.
+11.2 THE Header sheet SHALL include PO#, PO Date, OA Status, OA Receipt Date, Vendor ESD, Vendor ETA, Customer Due Date, Next Follow-up, Order Status, Buyer/Owner, Notes, and Last Updated.
 
-11.3 THE Line Items sheet SHALL include Our PO#, Line#, Customer PO#, Customer Line#, Part Number, Description, Manufacturer, Specification, Ordered QTY, Cancelled QTY, UOM, Unit Price, Currency, Vendor ESD, Vendor ETA, Customer Due Date, Shipped QTY, Received QTY, Remaining to Ship, Remaining to Receive, Tracking references, status and notes.
+11.3 THE Line Items sheet SHALL include PO#, Line#, Customer Line#, Part Number, Description, Manufacturer, Specification, Ordered QTY, Cancelled QTY, UOM, Unit Price, Currency, Vendor ESD, Vendor ETA, Customer Due Date, Shipped QTY, Received QTY, Remaining to Ship, Remaining to Receive, Tracking references, status and notes.
 
 11.4 THE System SHALL export PO numbers and Part Numbers as text with leading zeros preserved and ensure that user-provided text is not interpreted as an executable spreadsheet formula.
 
@@ -356,7 +355,7 @@ Phase 1 is the PO Tracking System. Phase 2 will add the Shelf Life Calculator as
 15.2 THE System SHALL include approximately 20 synthetic test POs covering single-line and multi-line orders, multiple customer references, multiple UOMs, partial shipment and receipt, missing/unconfirmed dates, changed ESD, overdue OA, overdue Follow-up, Backorder, On Hold and cancelled/closed orders.
 
 15.3 THE test cases SHALL verify that:
-- A duplicate Our PO# cannot be created, but multiple lines within a PO can be created.
+- A duplicate PO# cannot be created, but multiple lines within a PO can be created.
 - Ordering 20 EA, shipping 8 EA and receiving 5 EA produces Remaining to Ship = 12 EA and Remaining to Receive = 15 EA.
 - Partial receipt does not mark an entire PO as received or closed.
 - A missing ESD is not classified as overdue.

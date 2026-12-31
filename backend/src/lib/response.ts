@@ -1,5 +1,5 @@
-// Older local records may still contain supplier identity and index attributes.
-const privateFields = new Set(['vendor', 'vendorId', 'vendorName', 'gsi2pk', 'gsi2sk']);
+// Older local records may still contain customer PO numbers, supplier identities, and index attributes.
+const privateFields = new Set(['customerPoNumber', 'vendor', 'vendorId', 'vendorName', 'gsi2pk', 'gsi2sk']);
 
 export function ok(body: unknown, statusCode = 200) {
   return {
