@@ -101,3 +101,6 @@ cdk.out/
 # IDE local settings
 .idea/
 .vscode/*.local.json
+
+# Local supervisor state
+/.runtime/
