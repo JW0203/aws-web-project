@@ -11,7 +11,6 @@ export async function listPOs(event: APIGatewayProxyEventV2) {
   try {
     const qs = event.queryStringParameters ?? {};
     const statusFilter = qs['status'];
-    const vendorFilter = qs['vendor'];
     const search = qs['search']?.toLowerCase();
     const pageToken = qs['pageToken'];
     const pageSize = Math.min(parseInt(qs['pageSize'] ?? '50', 10), 100);
@@ -30,18 +29,6 @@ export async function listPOs(event: APIGatewayProxyEventV2) {
         ExclusiveStartKey: pageToken ? JSON.parse(Buffer.from(pageToken, 'base64').toString()) : undefined,
       }));
       items = (result.Items ?? []) as POHeaderRecord[];
-    } else if (vendorFilter) {
-      // Use GSI-Vendor
-      const result = await ddb.send(new QueryCommand({
-        TableName: TABLE,
-        IndexName: 'GSI-Vendor',
-        KeyConditionExpression: 'gsi2pk = :vendor',
-        ExpressionAttributeValues: { ':vendor': vendorFilter },
-        ScanIndexForward: false,
-        Limit: pageSize,
-        ExclusiveStartKey: pageToken ? JSON.parse(Buffer.from(pageToken, 'base64').toString()) : undefined,
-      }));
-      items = (result.Items ?? []) as POHeaderRecord[];
     } else {
       // Scan for all PO headers
       const result = await ddb.send(new ScanCommand({
@@ -54,12 +41,11 @@ export async function listPOs(event: APIGatewayProxyEventV2) {
       items = (result.Items ?? []) as POHeaderRecord[];
     }
 
-    // Client-side search filter (ourPoNumber, vendor, customerPoNumber)
+    // Client-side search filter (ourPoNumber, customerPoNumber)
     if (search) {
       items = items.filter(
         (i) =>
           i.ourPoNumber.toLowerCase().includes(search) ||
-          i.vendor.toLowerCase().includes(search) ||
           (i.customerPoNumber ?? '').toLowerCase().includes(search)
       );
     }
@@ -75,10 +61,11 @@ export async function listPOs(event: APIGatewayProxyEventV2) {
 export async function createPO(event: APIGatewayProxyEventV2) {
   try {
     const body = JSON.parse(event.body ?? '{}');
-    const { ourPoNumber, vendor, poIssuedDate } = body;
+    const { ourPoNumber } = body;
+    const poIssuedDate = body.poIssuedDate || new Date().toISOString().slice(0, 10);
 
-    if (!ourPoNumber || !vendor || !poIssuedDate) {
-      return badRequest('ourPoNumber, vendor, and poIssuedDate are required');
+    if (typeof ourPoNumber !== 'string' || !ourPoNumber.trim()) {
+      return badRequest('ourPoNumber is required');
     }
 
     const pk = `PO#${ourPoNumber.trim()}`;
@@ -90,7 +77,6 @@ export async function createPO(event: APIGatewayProxyEventV2) {
       pk,
       sk: 'HEADER',
       ourPoNumber: ourPoNumber.trim(),
-      vendor: vendor.trim(),
       poIssuedDate,
       customerPoNumber: body.customerPoNumber,
       oaStatus: 'PENDING',
@@ -108,8 +94,6 @@ export async function createPO(event: APIGatewayProxyEventV2) {
       version: 1,
       gsi1pk: 'OPEN',
       gsi1sk: poIssuedDate,
-      gsi2pk: vendor.trim(),
-      gsi2sk: poIssuedDate,
     };
 
     await ddb.send(new PutCommand({ TableName: TABLE, Item: record }));
@@ -171,7 +155,7 @@ export async function updatePO(event: APIGatewayProxyEventV2) {
 
     // Build update expression dynamically from provided fields
     const allowed = [
-      'vendor', 'poIssuedDate', 'customerPoNumber', 'oaStatus', 'oaReceiptDate',
+      'poIssuedDate', 'customerPoNumber', 'oaStatus', 'oaReceiptDate',
       'oaExpectedDate', 'vendorEsd', 'vendorEta', 'nextFollowUpDate',
       'buyer', 'notes', 'orderStatus',
     ];
@@ -199,11 +183,6 @@ export async function updatePO(event: APIGatewayProxyEventV2) {
       expParts.push('#gsi1pk = :gsi1pk');
       names['#gsi1pk'] = 'gsi1pk';
       values[':gsi1pk'] = updates.orderStatus;
-    }
-    if ('vendor' in updates) {
-      expParts.push('#gsi2pk = :gsi2pk');
-      names['#gsi2pk'] = 'gsi2pk';
-      values[':gsi2pk'] = updates.vendor;
     }
 
     const result = await ddb.send(new UpdateCommand({

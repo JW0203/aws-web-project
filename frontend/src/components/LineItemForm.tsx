@@ -80,11 +80,11 @@ export default function LineItemForm({ poId, onSaved, onCancel }: Props) {
 
       <div className="form-row-inline">
         <div className="form-row">
-          <label>Vendor ESD</label>
+          <label>ESD</label>
           <input type="date" value={form.vendorEsd ?? ''} onChange={(e) => set('vendorEsd', e.target.value)} />
         </div>
         <div className="form-row">
-          <label>Vendor ETA</label>
+          <label>ETA</label>
           <input type="date" value={form.vendorEta ?? ''} onChange={(e) => set('vendorEta', e.target.value)} />
         </div>
         <div className="form-row">

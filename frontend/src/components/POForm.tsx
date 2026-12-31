@@ -1,3 +1,4 @@
+import dayjs from 'dayjs'
 import { useState } from 'react'
 import type { CreatePOInput, POHeader, UpdatePOInput } from '../types/po'
 import api from '../hooks/useAPI'
@@ -10,8 +11,7 @@ interface Props {
 
 const EMPTY: CreatePOInput = {
   ourPoNumber: '',
-  vendor: '',
-  poIssuedDate: new Date().toISOString().slice(0, 10),
+  poIssuedDate: '',
   customerPoNumber: '',
   oaExpectedDate: '',
   vendorEsd: '',
@@ -27,7 +27,6 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
     initial
       ? {
           ourPoNumber: initial.ourPoNumber,
-          vendor: initial.vendor,
           poIssuedDate: initial.poIssuedDate,
           customerPoNumber: initial.customerPoNumber ?? '',
           oaExpectedDate: initial.oaExpectedDate ?? '',
@@ -37,7 +36,7 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
           buyer: initial.buyer ?? '',
           notes: initial.notes ?? '',
         }
-      : EMPTY
+      : { ...EMPTY, poIssuedDate: dayjs().format('YYYY-MM-DD') }
   )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -48,8 +47,8 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.ourPoNumber.trim() || !form.vendor.trim() || !form.poIssuedDate) {
-      setError('Our PO#, Vendor, and PO Date are required.')
+    if (!form.ourPoNumber.trim()) {
+      setError('Our PO# is required.')
       return
     }
     setSaving(true)
@@ -94,15 +93,10 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
         </div>
       </div>
 
-      <div className="form-row">
-        <label>Vendor *</label>
-        <input value={form.vendor} onChange={(e) => set('vendor', e.target.value)} placeholder="Supplier name" />
-      </div>
-
       <div className="form-row-inline">
         <div className="form-row">
-          <label>PO Date *</label>
-          <input type="date" value={form.poIssuedDate} onChange={(e) => set('poIssuedDate', e.target.value)} />
+          <label>PO Date</label>
+          <input type="date" value={form.poIssuedDate ?? ''} onChange={(e) => set('poIssuedDate', e.target.value)} />
         </div>
         <div className="form-row">
           <label>Buyer</label>
@@ -123,11 +117,11 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
 
       <div className="form-row-inline">
         <div className="form-row">
-          <label>Vendor ESD</label>
+          <label>ESD</label>
           <input type="date" value={form.vendorEsd ?? ''} onChange={(e) => set('vendorEsd', e.target.value)} />
         </div>
         <div className="form-row">
-          <label>Vendor ETA</label>
+          <label>ETA</label>
           <input type="date" value={form.vendorEta ?? ''} onChange={(e) => set('vendorEta', e.target.value)} />
         </div>
       </div>

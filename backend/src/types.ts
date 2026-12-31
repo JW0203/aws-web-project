@@ -4,8 +4,7 @@ export interface POHeaderRecord {
   pk: string;                 // "PO#<ourPoNumber>"
   sk: string;                 // "HEADER"
   ourPoNumber: string;
-  vendor: string;
-  poIssuedDate: string;
+  poIssuedDate?: string;
   customerPoNumber?: string;
   oaStatus: string;
   oaReceiptDate?: string;
@@ -22,8 +21,6 @@ export interface POHeaderRecord {
   version: number;
   gsi1pk: string;             // = orderStatus
   gsi1sk: string;             // = poIssuedDate
-  gsi2pk: string;             // = vendor
-  gsi2sk: string;             // = poIssuedDate
 }
 
 export interface POLineItemRecord {

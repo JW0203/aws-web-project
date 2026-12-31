@@ -46,13 +46,10 @@ else
       AttributeName=sk,AttributeType=S \
       AttributeName=gsi1pk,AttributeType=S \
       AttributeName=gsi1sk,AttributeType=S \
-      AttributeName=gsi2pk,AttributeType=S \
-      AttributeName=gsi2sk,AttributeType=S \
     --key-schema AttributeName=pk,KeyType=HASH AttributeName=sk,KeyType=RANGE \
     --billing-mode PAY_PER_REQUEST \
     --global-secondary-indexes \
-      '[{"IndexName":"GSI-Status","KeySchema":[{"AttributeName":"gsi1pk","KeyType":"HASH"},{"AttributeName":"gsi1sk","KeyType":"RANGE"}],"Projection":{"ProjectionType":"ALL"}},
-        {"IndexName":"GSI-Vendor","KeySchema":[{"AttributeName":"gsi2pk","KeyType":"HASH"},{"AttributeName":"gsi2sk","KeyType":"RANGE"}],"Projection":{"ProjectionType":"ALL"}}]' \
+      '[{"IndexName":"GSI-Status","KeySchema":[{"AttributeName":"gsi1pk","KeyType":"HASH"},{"AttributeName":"gsi1sk","KeyType":"RANGE"}],"Projection":{"ProjectionType":"ALL"}}]' \
     --region "$REGION" \
     --profile "$PROFILE"
   echo "Waiting for table to become active…"

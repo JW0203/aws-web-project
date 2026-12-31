@@ -22,7 +22,6 @@ Build a full-stack PO tracking web app: React + TypeScript frontend, AWS SAM bac
   - API Gateway HTTP API with `x-api-key` usage plan
   - DynamoDB `POTracker` table (on-demand, PK=`pk` String, SK=`sk` String)
   - GSI-Status (`gsi1pk`, `gsi1sk`)
-  - GSI-Vendor (`gsi2pk`, `gsi2sk`)
   - IAM role for ApiLambda (DynamoDB least-privilege on table ARN)
 - [ ] 8. **T08** Create `backend/src/index.ts` — ApiLambda entry point with route dispatcher
 - [ ] 9. **T09** Create `backend/src/handlers/po.ts` — GET /pos, POST /pos, GET /pos/{id}, PATCH /pos/{id}, DELETE /pos/{id}
@@ -47,8 +46,8 @@ Build a full-stack PO tracking web app: React + TypeScript frontend, AWS SAM bac
 ### Phase 4: Frontend — PO List
 
 - [ ] 24. **T24** Create `ListPage.tsx` — fetches `GET /pos`, renders paginated table
-- [ ] 25. **T25** Add columns: Our PO#, Customer PO#, Vendor, PO Date, OA Status, Vendor ESD, Next Follow-up, Order Status, Notes
-- [ ] 26. **T26** Add search bar (filters by ourPoNumber, vendor client-side for MVP)
+- [ ] 25. **T25** Add columns: Our PO#, Customer PO#, PO Date, OA Status, Vendor ESD, Next Follow-up, Order Status, Notes
+- [ ] 26. **T26** Add search bar (filters by ourPoNumber and customerPoNumber for MVP)
 - [ ] 27. **T27** Add status filter dropdown
 - [ ] 28. **T28** Add "New PO" button that opens `POForm` modal
 - [ ] 29. **T29** Row click navigates to `/po/:id`

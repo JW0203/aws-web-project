@@ -21,7 +21,6 @@ export type LineStatus =
 
 export interface POHeader {
   ourPoNumber: string;
-  vendor: string;
   poIssuedDate: string;         // ISO-8601 date
   customerPoNumber?: string;
   oaStatus: OAStatus;
@@ -106,8 +105,7 @@ export interface POListResponse {
 // Forms
 export interface CreatePOInput {
   ourPoNumber: string;
-  vendor: string;
-  poIssuedDate: string;
+  poIssuedDate?: string;
   customerPoNumber?: string;
   oaExpectedDate?: string;
   vendorEsd?: string;

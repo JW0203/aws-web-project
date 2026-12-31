@@ -62,15 +62,14 @@ export default function DetailPage() {
         <div className="field-grid">
           <Field label="Our PO#" value={header.ourPoNumber} />
           <Field label="Customer PO#" value={header.customerPoNumber} />
-          <Field label="Vendor" value={header.vendor} />
           <Field label="PO Date" value={header.poIssuedDate} />
           <Field label="Buyer" value={header.buyer} />
           <Field label="Order Status" value={<StatusBadge status={header.orderStatus} />} />
           <Field label="OA Status" value={<StatusBadge status={header.oaStatus} isOA />} />
           <Field label="OA Expected" value={header.oaExpectedDate} />
           <Field label="OA Received" value={header.oaReceiptDate} />
-          <Field label="Vendor ESD" value={header.vendorEsd} />
-          <Field label="Vendor ETA" value={header.vendorEta} />
+          <Field label="ESD" value={header.vendorEsd} />
+          <Field label="ETA" value={header.vendorEta} />
           <Field label="Follow-up" value={<FollowUpBadge date={header.nextFollowUpDate} />} />
         </div>
         {header.notes && <p style={{ marginTop: 10, fontSize: 13, color: '#555' }}>📝 {header.notes}</p>}

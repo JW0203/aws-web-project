@@ -1,8 +1,11 @@
+// Older local records may still contain supplier identity and index attributes.
+const privateFields = new Set(['vendor', 'vendorId', 'vendorName', 'gsi2pk', 'gsi2sk']);
+
 export function ok(body: unknown, statusCode = 200) {
   return {
     statusCode,
     headers: cors(),
-    body: JSON.stringify(body),
+    body: JSON.stringify(body, (key, value) => privateFields.has(key) ? undefined : value),
   };
 }
 

@@ -15,8 +15,6 @@ aws dynamodb create-table \
     AttributeName=sk,AttributeType=S \
     AttributeName=gsi1pk,AttributeType=S \
     AttributeName=gsi1sk,AttributeType=S \
-    AttributeName=gsi2pk,AttributeType=S \
-    AttributeName=gsi2sk,AttributeType=S \
   --key-schema \
     AttributeName=pk,KeyType=HASH \
     AttributeName=sk,KeyType=RANGE \
@@ -25,9 +23,6 @@ aws dynamodb create-table \
     '[
       {"IndexName":"GSI-Status",
        "KeySchema":[{"AttributeName":"gsi1pk","KeyType":"HASH"},{"AttributeName":"gsi1sk","KeyType":"RANGE"}],
-       "Projection":{"ProjectionType":"ALL"}},
-      {"IndexName":"GSI-Vendor",
-       "KeySchema":[{"AttributeName":"gsi2pk","KeyType":"HASH"},{"AttributeName":"gsi2sk","KeyType":"RANGE"}],
        "Projection":{"ProjectionType":"ALL"}}
     ]' \
   --no-cli-pager 2>&1 || echo "Table may already exist — continuing."
