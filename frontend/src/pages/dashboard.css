@@ -1,0 +1,39 @@
+.dashboard { max-width: 1500px; margin: auto; padding: 28px 3%; color: #192f46; font-variant-numeric: tabular-nums; }
+.dash-heading, .dash-tools, .receipt { display: flex; align-items: center; gap: 12px; }
+.dash-heading { justify-content: space-between; margin-bottom: 20px; }
+.dash-heading h2 { font-size: 24px; letter-spacing: -.6px; }
+.dash-heading button, .dash-tools button, .dash-tools input[type=search], .dash-tools select { border-radius: 7px; padding: 9px 13px; width: auto; }
+.metrics { display: grid; grid-template-columns: repeat(5,1fr); gap: 14px; margin-bottom: 24px; }
+.metric, .orders-panel { background: white; border: 1px solid #dce3eb; border-radius: 12px; box-shadow: 0 2px 4px #172d4506; }
+.metric { --accent: #334d69; text-align: left; padding: 17px 18px; color: #41546a; font-weight: 600; }
+.metric.aog { --accent: #be253e; }
+.metric.oa, .metric.late { --accent: #b54c09; }
+.metric.today { --accent: #1464c4; }
+.metric span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--accent); }
+.metric strong { display: block; font-size: 30px; color: var(--accent); margin-top: 9px; }
+.metric:hover, .metric[aria-pressed=true] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 5%, white); }
+.metric[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--accent); }
+.orders-panel { overflow: hidden; }
+.dash-tools { flex-wrap: wrap; padding: 16px; }
+.dash-tools span { margin-left: auto; font-size: 13px; color: #50647b; }
+.dash-tools select { text-transform: capitalize; }
+.orders-scroll { overflow-x: auto; }
+.orders { border-spacing: 0; text-align: left; width: 100%; white-space: nowrap; }
+.orders th, .orders td { padding: 16px; border-top: 1px solid #e6ebf1; }
+.orders th { font-size: 12px; color: #465a70; background: #f4f7fa; }
+.orders td:first-child, .orders th:first-child { position: sticky; left: 0; }
+.orders td:first-child { background: white; }
+.orders tr:hover td:not(.empty) { background: #f3f8ff; cursor: pointer; }
+.orders a, .orders .done, .orders .warning, .orders .overdue, .orders .due { font-weight: 600; }
+.orders .done { color: #127457; }
+.orders .warning { color: #ac480b; }
+.orders .overdue { color: #bf1b36; }
+.orders .due { color: #165ec0; }
+.receipt progress { width: 66px; height: 10px; accent-color: #168566; }
+.orders .po-notes { white-space: normal; overflow-wrap: anywhere; min-width: 150px; max-width: 350px; color: #50647b; }
+@media(max-width: 900px) {
+  .metrics { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .metric { padding: 12px; }
+  .metric:last-child { grid-column: 1 / -1; }
+  .dash-tools input[type=search] { width: 100%; }
+}
