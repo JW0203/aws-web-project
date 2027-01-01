@@ -1,3 +1,4 @@
+import { editableDates } from '../poDates'
 import dayjs from 'dayjs'
 import { useState } from 'react'
 import type { CreatePOInput, POHeader, UpdatePOInput } from '../types/po'
@@ -67,7 +68,7 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
       }
       if (isEdit) {
         payload.notes = form.notes ?? ''
-        payload.vendorEta = form.vendorEta ?? ''
+        Object.assign(payload, editableDates(form))
       }
       else if (lineCount) payload.lineCount = Number(lineCount)
 
