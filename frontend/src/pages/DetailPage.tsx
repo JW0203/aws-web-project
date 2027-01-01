@@ -70,6 +70,7 @@ export default function DetailPage() {
   if (!data) return null
 
   const { header, lines, shipments, receipts } = data
+  const linesLocked = saving || ['CANCELLED', 'CLOSED'].includes(header.orderStatus)
 
   return (
     <div className="page">
@@ -100,7 +101,7 @@ export default function DetailPage() {
       <div className="detail-section">
         <h3 style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>Line Items ({lines.length})</span>
-          <button className="primary" onClick={() => setModal({ type: 'add-line' })}>+ Add Line</button>
+          <button disabled={linesLocked} className="primary" onClick={() => setModal({ type: 'add-line' })}>+ Add Line</button>
         </h3>
 
         {saveError && <div role="alert" className="alert alert-error">{saveError}</div>}
@@ -121,7 +122,7 @@ export default function DetailPage() {
                   <td><strong>{line.lineId}</strong></td>
                   <td><label className="inline-check">
                     <input type="checkbox" aria-label={'AOG line ' + line.lineId}
-                      checked={!!line.aog} disabled={saving}
+                      checked={!!line.aog} disabled={linesLocked}
                       onChange={e => toggle(line, 'aog', e.target.checked)} />
                     {line.aog && <span className="badge aog">AOG</span>}
                   </label></td>
@@ -133,11 +134,11 @@ export default function DetailPage() {
                   <td><StatusBadge status={line.lineStatus} /></td>
                   <td><label className="inline-check">
                     <input type="checkbox" aria-label={'Received line ' + line.lineId}
-                      checked={line.lineStatus === 'RECEIVED'} disabled={saving || line.lineStatus === 'CANCELLED'}
+                      checked={line.lineStatus === 'RECEIVED'} disabled={linesLocked || line.lineStatus === 'CANCELLED'}
                       onChange={e => toggle(line, 'received', e.target.checked)} />
                     {line.receivedAt && dayjs(line.receivedAt).format('YYYY-MM-DD')}
                   </label></td>
-                  <td><button disabled={saving} aria-label={'Edit line ' + line.lineId}
+                  <td><button disabled={linesLocked} aria-label={'Edit line ' + line.lineId}
                     onClick={() => setModal({ type: 'edit-line', line })}>Edit</button></td>
                 </tr>
                 )

@@ -68,6 +68,9 @@ async function save(event: APIGatewayProxyEventV2, mode: 'add' | 'edit' | 'cance
     applyLegacyReceipts(items);
     const header = items.find(i => i.sk === 'HEADER') as POHeaderRecord | undefined;
     if (!header) return notFound('PO not found');
+    if (header.orderStatus === 'CANCELLED' || header.orderStatus === 'CLOSED') {
+      return conflict('Cannot change lines on a cancelled or closed PO.');
+    }
     const lines = items.filter(i => i.sk.startsWith('LINE#')) as POLineItemRecord[];
     const next = Math.max(0, ...lines.map(l => Number(l.lineId))) + 1;
     const line = mode === 'add' ? blankLine(id, next) : lines.find(l => l.lineId === lineId);

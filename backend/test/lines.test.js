@@ -119,3 +119,18 @@ test('Recognize confirmed old receipts without overriding a deliberate undo', as
   legacy.receiptManaged = true;
   assert.equal((await read()).lineStatus, 'OPEN');
 });
+
+test('Cancelled and closed POs reject every line mutation before writing', async t => {
+  let orderStatus;
+  t.mock.method(ddb, 'send', async command => {
+    assert.equal(command.constructor.name, 'QueryCommand');
+    return { Items: [{ ...header, orderStatus }, blankLine(id, 1)] };
+  });
+  for (orderStatus of ['CANCELLED', 'CLOSED']) {
+    assert.equal((await call('POST', path, {})).statusCode, 409);
+    for (const method of ['PATCH', 'DELETE']) {
+      const result = await call(method, path + '/01', { version: 1, lineStatus: 'RECEIVED' }, '01');
+      assert.equal(result.statusCode, 409);
+    }
+  }
+});
