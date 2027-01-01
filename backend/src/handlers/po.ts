@@ -85,6 +85,15 @@ export async function listPOs(event: APIGatewayProxyEventV2) {
   }
 }
 
+function validReceipt(status: unknown, date: unknown) {
+  if (status === 'RECEIVED') {
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    const parsed = new Date(date);
+    return Number.isFinite(parsed.valueOf()) && parsed.toISOString().startsWith(date);
+  }
+  return (status === 'PENDING' || status === 'NOT_REQUIRED') && (date === undefined || date === '');
+}
+
 // POST /pos
 export async function createPO(event: APIGatewayProxyEventV2) {
   try {
@@ -93,6 +102,8 @@ export async function createPO(event: APIGatewayProxyEventV2) {
     if (!Number.isInteger(lineCount) || lineCount < 0 || lineCount > 99) {
       return badRequest('Enter 0 to 99 initial lines');
     }
+    const oaStatus = body.oaStatus ?? 'PENDING';
+    if (!validReceipt(oaStatus, body.oaReceiptDate)) return badRequest('Invalid OA status or receipt date');
     const poIssuedDate = body.poIssuedDate || new Date().toISOString().slice(0, 10);
 
     if (typeof ourPoNumber !== 'string' || !ourPoNumber.trim()) {
@@ -109,8 +120,8 @@ export async function createPO(event: APIGatewayProxyEventV2) {
       sk: 'HEADER',
       ourPoNumber: ourPoNumber.trim(),
       poIssuedDate,
-      oaStatus: 'PENDING',
-      oaReceiptDate: undefined,
+      oaStatus,
+      oaReceiptDate: body.oaReceiptDate || undefined,
       oaExpectedDate: body.oaExpectedDate,
       vendorEsd: body.vendorEsd,
       vendorEta: body.vendorEta,
@@ -187,6 +198,11 @@ export async function updatePO(event: APIGatewayProxyEventV2) {
 
     const pk = `PO#${id}`;
     const now = new Date().toISOString();
+
+    if ('oaStatus' in updates || 'oaReceiptDate' in updates) {
+      if (!validReceipt(updates.oaStatus, updates.oaReceiptDate)) return badRequest('Invalid OA status or receipt date');
+      if (updates.oaStatus !== 'RECEIVED') updates.oaReceiptDate = '';
+    }
 
     // Build update expression dynamically from provided fields
     const allowed = [

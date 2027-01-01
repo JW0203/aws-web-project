@@ -36,6 +36,7 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
         }
       : { ...EMPTY, poIssuedDate: dayjs().format('YYYY-MM-DD') }
   )
+  const [oaReceived, setOaReceived] = useState(initial?.oaStatus === 'RECEIVED')
   const [lineCount, setLineCount] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -60,6 +61,10 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
         if (v !== '' && v !== undefined) payload[k] = v
       }
 
+      if (oaReceived !== (initial?.oaStatus === 'RECEIVED')) {
+        payload.oaStatus = oaReceived ? 'RECEIVED' : 'PENDING'
+        payload.oaReceiptDate = oaReceived ? dayjs().format('YYYY-MM-DD') : ''
+      }
       if (isEdit) {
         payload.notes = form.notes ?? ''
         payload.vendorEta = form.vendorEta ?? ''
@@ -105,6 +110,11 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
           <input type="date" value={form.poIssuedDate ?? ''} onChange={(e) => set('poIssuedDate', e.target.value)} />
         </div>
       </div>
+
+      <label>
+        <input type="checkbox" checked={oaReceived} onChange={e => setOaReceived(e.target.checked)} />
+        OA Received
+      </label>
 
       <div className="form-row-inline">
         <div className="form-row">

@@ -103,3 +103,28 @@ test('Never store, expose or search legacy customer PO numbers', async t => {
     assert.doesNotMatch(result.body, /customerPoNumber|HIDDEN-REF/);
   }
 });
+
+test('OA receipt and reversal are independent of line receipts', async t => {
+  const send = t.mock.method(ddb, 'send', async () => ({}));
+  const receipt = { oaStatus: 'RECEIVED', oaReceiptDate: '2026-12-30' };
+  assert.equal((await request('POST', { ...po, ...receipt })).statusCode, 201);
+  const item = send.mock.calls[1].arguments[0].input.Item;
+  assert.equal(item.oaReceiptDate, receipt.oaReceiptDate);
+  assert.equal(item.orderStatus, 'OPEN');
+  for (const change of [receipt, { oaStatus: 'PENDING' }]) {
+    assert.equal((await request('PATCH', { version: 1, ...change })).statusCode, 200);
+    const values = send.mock.calls.at(-1).arguments[0].input.ExpressionAttributeValues;
+    assert.equal(values[':v_oaReceiptDate'], change.oaReceiptDate ?? '');
+    assert.equal(values[':v_oaStatus'], change.oaStatus);
+    assert.ok(!(':v_orderStatus' in values));
+  }
+});
+
+test('Reject inconsistent OA dates before writing', async t => {
+  const send = t.mock.method(ddb, 'send', async () => ({}));
+  for (const change of [{ oaStatus: 'RECEIVED' }, { oaReceiptDate: '2026-01-01' },
+    { oaStatus: 'RECEIVED', oaReceiptDate: '2026-02-30' }]) {
+    assert.equal((await request('PATCH', { version: 1, ...change })).statusCode, 400);
+  }
+  assert.equal(send.mock.callCount(), 0);
+});
