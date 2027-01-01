@@ -39,9 +39,24 @@ bash scripts/stop-local.sh
 
 For alternate ports append `--test` to each command (13001 and 15173).
 These ports share the local table. Use synthetic data only.
-Run `npm test --prefix backend` and `python3 scripts/test_supervisor.py`
-for offline tests. The supervisor tests use disposable child processes
-and simulated health checks.
+
+## Continuous integration
+
+PO Tracker CI runs on pull requests targeting main and on pushes to main.
+Each update to an open PR replaces any unfinished run for that PR.
+The job uses Ubuntu, Node.js 22 and Python 3. It requires no AWS credentials,
+running servers or database. It does not deploy resources.
+
+To reproduce the checks from the repository root in a clean checkout:
+
+```sh
+npm ci --prefix backend --no-audit --no-fund
+npm test --prefix backend
+npm ci --prefix frontend --no-audit --no-fund
+node --experimental-strip-types --test frontend/test/*.test.mjs
+npm run build --prefix frontend
+python3 -B scripts/test_supervisor.py
+```
 
 ---
 
