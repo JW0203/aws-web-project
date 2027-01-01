@@ -39,3 +39,24 @@ test('Only a matching server key reaches the data layer', async t => {
   assert.equal(reply.headers['Access-Control-Allow-Origin'], undefined);
   assert.equal(send.mock.callCount(), 1);
 });
+
+test('Default route dispatches PO and line paths without pathParameters', async t => {
+  const key = randomBytes(32).toString('hex');
+  const handler = configuredHandler(key);
+  const send = t.mock.method(ddb, 'send', async () => ({ Items: [
+    { sk: 'HEADER', version: 1, orderStatus: 'OPEN' },
+    { sk: 'LINE#01', lineId: '01', version: 1, lineStatus: 'OPEN' },
+  ] }));
+  const invoke = (method, path) => handler({ ...event(key, method, '/pos/SYN-1' + path),
+    body: JSON.stringify({ version: 1, notes: 'Test' }) });
+  for (const [method, path, code] of [
+    ['GET', '', 200], ['PATCH', '', 200], ['DELETE', '', 200],
+    ['POST', '/lines', 201], ['PATCH', '/lines/01', 200], ['DELETE', '/lines/01', 200],
+  ]) assert.equal((await invoke(method, path)).statusCode, code);
+  assert.equal(send.mock.calls[0].arguments[0].input.ExpressionAttributeValues[':pk'], 'PO#SYN-1');
+  const count = send.mock.callCount();
+  for (const path of ['/lines', '/other/01', '/lines/01/extra']) {
+    assert.equal((await invoke('DELETE', path)).statusCode, 404);
+  }
+  assert.equal(send.mock.callCount(), count);
+});

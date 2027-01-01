@@ -21,19 +21,6 @@ const { handler } = require('./dist/index');
 
 const PORT = Number(process.env.PO_LOCAL_PORT ?? 3001);
 
-// Extract path parameters from the actual URL path
-// Supports: /pos, /pos/:id, /pos/:id/lines, /pos/:id/lines/:lineId,
-//           /pos/:id/lines/:lineId/shipments, /pos/:id/lines/:lineId/receipts
-function extractPathParameters(pathname) {
-  const parts = pathname.split('/').filter(Boolean);
-  // parts[0] should be 'pos'
-  if (parts[0] !== 'pos') return undefined;
-  const p = {};
-  if (parts[1]) p.id = parts[1];
-  if (parts[3]) p.lineId = parts[3];
-  return Object.keys(p).length ? p : undefined;
-}
-
 function parseQueryString(search) {
   if (!search) return undefined;
   const params = {};
@@ -73,7 +60,6 @@ const server = http.createServer(async (req, res) => {
       rawQueryString: url.search.slice(1),
       queryStringParameters: parseQueryString(url.search),
       headers: { 'x-api-key': localKey },
-      pathParameters: extractPathParameters(url.pathname),
       body: body || undefined,
       isBase64Encoded: false,
     };

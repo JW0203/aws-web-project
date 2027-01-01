@@ -32,32 +32,21 @@ export const handler = async (event: APIGatewayProxyEventV2): Promise<APIGateway
   const providedKey = event.headers?.['x-api-key'] ?? event.headers?.['X-Api-Key'];
   if (!API_KEY || API_KEY === 'local-dev-key' || providedKey !== API_KEY) return unauthorized();
 
-  // Route dispatcher
-  const params = event.pathParameters ?? {};
-
-  // PATCH /pos/:id/lines/:lineId
-  if (method === 'PATCH' && params.id && params.lineId) {
-    return updateLine(event);
-  }
-  // DELETE /pos/:id/lines/:lineId
-  if (method === 'DELETE' && params.id && params.lineId) {
-    return cancelLine(event);
-  }
-  // POST /pos/:id/lines
-  if (method === 'POST' && params.id && rawPath.endsWith('/lines')) {
-    return addLine(event);
-  }
-  // GET /pos/:id
-  if (method === 'GET' && params.id) {
-    return getPO(event);
-  }
-  // PATCH /pos/:id
-  if (method === 'PATCH' && params.id) {
-    return updatePO(event);
-  }
-  // DELETE /pos/:id
-  if (method === 'DELETE' && params.id) {
-    return deletePO(event);
+  // The HTTP API $default route supplies rawPath without named parameters.
+  const route = /^[/]pos[/]([^/]+)([/]lines(?:[/]([^/]+))?)?$/.exec(rawPath);
+  if (route) {
+    const [, id, lines, lineId] = route;
+    const request = { ...event, pathParameters: { id, lineId } };
+    if (!lines) {
+      if (method === 'GET') return getPO(request);
+      if (method === 'PATCH') return updatePO(request);
+      if (method === 'DELETE') return deletePO(request);
+    } else if (!lineId) {
+      if (method === 'POST') return addLine(request);
+    } else {
+      if (method === 'PATCH') return updateLine(request);
+      if (method === 'DELETE') return cancelLine(request);
+    }
   }
   // GET /pos
   if (method === 'GET' && rawPath === '/pos') {
