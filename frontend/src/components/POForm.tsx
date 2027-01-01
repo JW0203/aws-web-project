@@ -47,8 +47,8 @@ export default function POForm({ initial, onSaved, onCancel }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!form.ourPoNumber.trim()) {
-      setError('PO# is required.')
+    if (!isEdit && !/^[A-Za-z0-9_-]+$/.test(form.ourPoNumber)) {
+      setError('Use only letters, digits, hyphens and underscores for PO#.')
       return
     }
     setSaving(true)

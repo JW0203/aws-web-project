@@ -110,7 +110,10 @@ export async function createPO(event: APIGatewayProxyEventV2) {
       return badRequest('ourPoNumber is required');
     }
 
-    const pk = `PO#${ourPoNumber.trim()}`;
+    if (!/^[A-Za-z0-9_-]+$/.test(ourPoNumber)) {
+      return badRequest('Use only letters, digits, hyphens and underscores for PO#');
+    }
+    const pk = `PO#${ourPoNumber}`;
     const existing = await ddb.send(new GetCommand({ TableName: TABLE, Key: { pk, sk: 'HEADER' } }));
     if (existing.Item) return conflict(`PO ${ourPoNumber} already exists`);
 

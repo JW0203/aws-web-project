@@ -128,3 +128,12 @@ test('Reject inconsistent OA dates before writing', async t => {
   }
   assert.equal(send.mock.callCount(), 0);
 });
+
+test('Reject unsafe PO path segments without writing', async t => {
+  const send = t.mock.method(ddb, 'send', async () => ({}));
+  for (const ourPoNumber of ['SYN 1', 'SYN/1', 'SYN#1', 'SYN?1', '..', 'SYN%20', ' SYN']) {
+    assert.equal((await request('POST', { ourPoNumber })).statusCode, 400);
+  }
+  assert.equal(send.mock.callCount(), 0);
+  assert.equal((await request('POST', { ourPoNumber: 'Syn_01-A' })).statusCode, 201);
+});
