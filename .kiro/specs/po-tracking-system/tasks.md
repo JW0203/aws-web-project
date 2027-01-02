@@ -1,118 +1,85 @@
-# Implementation Plan: PO Tracking System MVP
+# Implementation Plan: PO Tracker
 
 ## Overview
 
-Build a full-stack PO tracking web app: React + TypeScript frontend, AWS SAM backend (Lambda + API Gateway + DynamoDB), deployed to AWS. Work proceeds through 8 phases from local scaffolding to production deployment. Each task is self-contained and testable; complete them in order and check off as verified.
+The [requirements](requirements.md) define the acceptance criteria. The [design](design.md) describes the implementation. Checked items record completed work. Unchecked items remain open.
 
 ## Tasks
 
-### Phase 1: Project Scaffolding
+### Local MVP
 
-- [ ] 1. **T01** Initialize React + TypeScript + Vite project (`npm create vite@latest`)
-- [ ] 2. **T02** Install dependencies: `react-router-dom`, `@tanstack/react-query`, `axios`, `dayjs`
-- [ ] 3. **T03** Create folder structure: `src/components`, `src/hooks`, `src/types`, `src/pages`
-- [ ] 4. **T04** Add `.env.local` and `.env.production` to `.gitignore` (already present; verify)
-- [ ] 5. **T05** Create `src/types/po.ts` with TypeScript interfaces for POHeader, POLineItem, ShipmentEvent, ReceiptEvent
-- [ ] 6. **T06** Create `src/hooks/useAPI.ts` — Axios instance with `x-api-key` header from env var
+- [x] 1. **R1** Register unique PO numbers, support header-only orders, and create numbered lines atomically.
+- [x] 2. **R1** Validate PO numbers and initial line counts, preserve cleared optional dates, and reject stale writes.
+- [x] 3. **R2** Track OA receipt separately from line receipt and flag pending OAs after three weekdays.
+- [x] 4. **R3** Support line notes, manual ESD and ETA entry, AOG priority, receipt reversal, and status aggregation.
+- [x] 5. **R3** Reject line changes on closed or cancelled orders and exclude cancelled lines from progress.
+- [x] 6. **R4** Display one row per PO with five interactive cards, priority sorting, search, status filters, and receipt progress.
+- [x] 7. **R4** Show completed orders on request and provide line controls and follow-up dates in the detail view.
+- [x] 8. **R5** Restrict local access, keep the API key on the server, and omit retired private fields from responses.
+- [x] 9. **R5** Supervise local servers, protect occupied ports, and recover from failed health checks or process exits.
 
-### Phase 2: AWS Backend Infrastructure
+### Browser and routing checks
 
-- [ ] 7. **T07** Create `template.yaml` (AWS SAM) defining:
-  - ApiLambda function (Node.js current LTS)
-  - API Gateway HTTP API with `x-api-key` usage plan
-  - DynamoDB `POTracker` table (on-demand, PK=`pk` String, SK=`sk` String)
-  - GSI-Status (`gsi1pk`, `gsi1sk`)
-  - IAM role for ApiLambda (DynamoDB least-privilege on table ARN)
-- [ ] 8. **T08** Create `backend/src/index.ts` — ApiLambda entry point with route dispatcher
-- [ ] 9. **T09** Create `backend/src/handlers/po.ts` — GET /pos, POST /pos, GET /pos/{id}, PATCH /pos/{id}, DELETE /pos/{id}
-- [ ] 10. **T10** Create `backend/src/handlers/lines.ts` — GET/POST/PATCH/DELETE line items
-- [ ] 11. **T11** Create `backend/src/handlers/events.ts` — POST shipment and receipt events
-- [ ] 12. **T12** Create `backend/src/lib/dynamo.ts` — DynamoDB client wrapper (supports local endpoint override)
-- [ ] 13. **T13** Create `backend/src/lib/quantities.ts` — `computeLineSummary()`: derives shippedQty, receivedQty, remainingToShip, remainingToReceive
-- [ ] 14. **T14** Create `backend/src/lib/status.ts` — `deriveOrderStatus()`: computes POHeader orderStatus from all line summaries
-- [ ] 15. **T15** Add `GET /health` route — returns `{ status: "ok", timestamp }` (no auth)
+- [x] 10. Verify that the default view shows two open POs and Show Completed displays all five synthetic POs.
+- [x] 11. Add four temporary synthetic POs and verify that AOG, OA Overdue, Delivery Overdue, and Due Today each select the expected PO.
+- [x] 12. Remove only the temporary records and confirm that the local database matches its pre-test snapshot.
+- [x] 13. Verify default-route handling with simulated Lambda events.
 
-### Phase 3: Local DynamoDB Testing
+### Before merging
 
-- [ ] 16. **T16** Start DynamoDB Local (Docker) and create `POTracker` table with `aws dynamodb create-table` using local endpoint
-- [ ] 17. **T17** Run `sam local start-api` and verify `GET /health` returns 200
-- [ ] 18. **T18** Test `POST /pos` creates a PO header in DynamoDB Local; verify with `GET /pos/{id}`
-- [ ] 19. **T19** Test `POST /pos/{id}/lines` adds a line item; verify quantities via `GET /pos/{id}`
-- [ ] 20. **T20** Test partial shipment: POST shipment → verify remainingToShip decreases correctly
-- [ ] 21. **T21** Test partial receipt: POST receipt → verify remainingToReceive decreases correctly
-- [ ] 22. **T22** Test duplicate PO# returns 409
-- [ ] 23. **T23** Test over-quantity shipment returns 422
+- [x] 14. Address the five review findings covering order locks, default routing, OA receipt, PO number validation, and optional date clearing.
+- [x] 15. Align the three specification documents with the local MVP.
+- [ ] 16. Review the documentation changes and verify the latest PR checks after publication.
+- [ ] 17. Merge [PR #1](https://github.com/JW0203/aws-web-project/pull/1) only after explicit approval.
+- [ ] 18. Verify the CI run on main after the merge.
 
-### Phase 4: Frontend — PO List
+### Before cloud deployment
 
-- [ ] 24. **T24** Create `ListPage.tsx` — fetches `GET /pos`, renders paginated table
-- [ ] 25. **T25** Add columns: PO#, PO Date, OA Status, Vendor ESD, Next Follow-up, Order Status, Notes
-- [ ] 26. **T26** Add search bar (filters by ourPoNumber for MVP)
-- [ ] 27. **T27** Add status filter dropdown
-- [ ] 28. **T28** Add "New PO" button that opens `POForm` modal
-- [ ] 29. **T29** Row click navigates to `/po/:id`
-
-### Phase 5: Frontend — PO Detail
-
-- [ ] 30. **T30** Create `DetailPage.tsx` — fetches `GET /pos/{id}`, shows header + lines + events
-- [ ] 31. **T31** Show PO Header fields with inline edit (PATCH /pos/{id})
-- [ ] 32. **T32** Show line items table with Ordered QTY, Shipped QTY, Received QTY, Remaining to Ship, Remaining to Receive
-- [ ] 33. **T33** "Add Line" button opens `LineItemForm`
-- [ ] 34. **T34** "Record Shipment" / "Record Receipt" buttons per line open `ShipmentForm`
-- [ ] 35. **T35** Show OA status with quick-edit (Pending → Received)
-- [ ] 36. **T36** Show Next Follow-up Date with overdue highlight (red if past today)
-
-### Phase 6: Synthetic Data & End-to-End Test
-
-- [ ] 37. **T37** Create `scripts/seed.ts` — inserts ~10 synthetic POs covering: single-line, multi-line, partial shipment, overdue OA, overdue follow-up, closed, cancelled
-- [ ] 38. **T38** Run seed script against DynamoDB Local; verify all POs appear in the list
-- [ ] 39. **T39** Manually test: create PO → add lines → record shipment → record receipt → verify quantities
-- [ ] 40. **T40** Verify order status auto-updates: Open → Partially Shipped → Shipped → Partially Received → Received
-- [ ] 41. **T41** Verify overdue follow-up indicator appears for a PO with nextFollowUpDate in the past
-
-### Phase 7: AWS Deployment (when local tests pass)
-
-- [ ] 42. **T42** Run `sam deploy --guided` to provision API Gateway, Lambda, DynamoDB in us-east-2
-- [ ] 43. **T43** Verify `GET /health` on the deployed API URL returns 200
-- [ ] 44. **T44** Run seed script against deployed DynamoDB table
-- [ ] 45. **T45** Set `VITE_API_BASE_URL` to the deployed API URL in `.env.production`
-- [ ] 46. **T46** Run `npm run build` and test `npm run preview` against the deployed backend
-- [ ] 47. **T47** (Optional) Deploy frontend to Cloudflare Pages or Render
-
-### Phase 8: Documentation & Commit
-
-- [ ] 48. **T48** Update `README.md` with: local setup instructions, environment variables, how to run, how to deploy
-- [ ] 49. **T49** Review all files for secrets before committing
-- [ ] 50. **T50** Commit completed implementation following git-workflow rules
+- [ ] 19. Resolve hosted browser authentication without embedding a server key in the frontend.
+- [ ] 20. Review the deployment script, IAM permissions, current AWS pricing, and spending controls.
+- [ ] 21. Obtain explicit approval before creating or changing AWS resources or using paid services.
+- [ ] 22. Verify the deployed API, browser access, and receipt workflow with synthetic data.
 
 ## Task Dependency Graph
 
-```
-T01 → T02 → T03 → T04 → T05 → T06
-                              ↓
-T07 → T08 → T09 ─────────────→ T16 → T17 → T18 → T19 → T20 → T21 → T22 → T23
-      T08 → T10 ↗
-      T08 → T11 ↗
-      T08 → T12 ↗
-      T08 → T13 ↗
-      T08 → T14 ↗
-      T08 → T15 ↗
+Each wave lists the task numbers that can proceed after the preceding wave.
 
-T06 → T24 → T25 → T26 → T27 → T28 → T29   (Phase 4, requires T09)
-T06 → T30 → T31 → T32 → T33 → T34 → T35 → T36   (Phase 5, requires T09–T11)
-
-T23 + T29 + T36 → T37 → T38 → T39 → T40 → T41   (Phase 6)
-
-T41 → T42 → T43 → T44 → T45 → T46 → T47   (Phase 7)
-
-T46 → T48 → T49 → T50   (Phase 8)
+```json
+{
+  "waves": [
+    [1, 8, 9],
+    [2, 3, 4],
+    [5, 6, 7, 13],
+    [10, 14],
+    [11],
+    [12],
+    [15],
+    [16],
+    [17],
+    [18],
+    [19, 20],
+    [21],
+    [22]
+  ]
+}
 ```
 
 ## Notes
 
-- **Environment variables:** Never commit `.env.local` or `.env.production`. Use `.env.example` as a placeholder template.
-- **DynamoDB Local:** Phases 3 and 6 require Docker running with DynamoDB Local on port 8000. The Lambda client reads `DYNAMODB_ENDPOINT` from the environment to switch between local and AWS.
-- **API key:** The `x-api-key` header value must be set in both the SAM template (for API Gateway) and the frontend env var (`VITE_API_KEY`). Do not hardcode it.
-- **Status derivation:** `deriveOrderStatus()` (T14) must be called after every shipment/receipt event write to keep `orderStatus` consistent; it is not computed at read time.
-- **Phase 7 prerequisite:** All Phase 3 and Phase 6 tests must pass before running `sam deploy`.
-- **Post-MVP backlog** (out of scope for this release): Excel export, audit/change history, dashboard KPI cards, Cognito authentication + MFA, customer due-date at-risk indicators, backorder tracking, OpenSearch full-text search, Shelf Life Calculator.
+### Verification record
+
+| Check | Evidence | Verified result |
+| --- | --- | --- |
+| Backend | [PO tests](../../../backend/test/po.test.js), [line tests](../../../backend/test/lines.test.js), [authentication and routing tests](../../../backend/test/auth.test.js) | 26 tests passed |
+| Frontend | [ETA tests](../../../frontend/test/eta.test.mjs), [date tests](../../../frontend/test/poDates.test.mjs), [dashboard tests](../../../frontend/test/dashboard.test.mjs) | 7 tests passed |
+| Supervisor | [Process tests](../../../scripts/test_supervisor.py) | 6 tests passed |
+| Frontend build | TypeScript and Vite | Passed |
+| GitHub Actions | [First successful CI run](https://github.com/JW0203/aws-web-project/actions/runs/53066529674) | Passed on the feature PR |
+
+The 39 automated tests cover application logic, mocked backend requests, and isolated supervisor behavior. The browser checks below were performed separately.
+
+Use the [CI commands](../../../README.md#continuous-integration) to repeat the automated checks. Do not run deployment commands as part of local verification.
+
+### Future work
+
+Evaluate larger datasets, audit history, and exports when needed. Keep the Shelf Life Calculator in a separate specification.
